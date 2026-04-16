@@ -1,6 +1,7 @@
 // app/auth.tsx
 // 958 Neo Bank - Authentication Screen
-// Email OTP + Google Sign-in with Crossmint
+// Email OTP + Google Sign-in + Biometric for returning users
+// No flash: shows loading while checking session, biometric gate for returning users
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -18,6 +19,8 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth } from '@crossmint/client-sdk-react-native-ui';
 import * as Linking from 'expo-linking';
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -30,44 +33,122 @@ const COLORS = {
   accent: '#E8D5A3',
   google: '#4285F4',
   error: '#F87171',
+  success: '#4ADE80',
 };
 
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
+const SESSION_KEY = '958_user_session';
+
+type AuthPhase = 'loading' | 'biometric' | 'login' | 'otp';
 
 export default function AuthScreen() {
   const { crossmintAuth, createAuthSession, status, user, logout } = useCrossmintAuth();
   const { loginWithOAuth } = useCrossmintAuth();
 
+  const [phase, setPhase] = useState<AuthPhase>('loading');
   const [email, setEmail] = useState('');
   const [emailId, setEmailId] = useState('');
   const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [hasAttemptedLogin, setHasAttemptedLogin] = useState(false);
-  const [showLoggedInState, setShowLoggedInState] = useState(false);
+  const [biometricType, setBiometricType] = useState<string>('Biometric');
 
   const url = Linking.useURL();
 
   // Handle OAuth redirect
   useEffect(() => {
     if (url != null) {
-      setHasAttemptedLogin(true);
       createAuthSession(url);
     }
   }, [url, createAuthSession]);
 
-  // Check if user is already logged in when screen loads
+  // Main session check on mount
   useEffect(() => {
-    if (status === 'logged-in' && user && !hasAttemptedLogin) {
-      // User was already logged in, show logged in state
-      setShowLoggedInState(true);
-    } else if (status === 'logged-in' && user && hasAttemptedLogin) {
-      // User just logged in, proceed to onboarding
-      initUser();
-    }
-  }, [status, user, hasAttemptedLogin]);
+    checkSession();
+  }, []);
 
-  const initUser = async () => {
+  // React to Crossmint status changes
+  useEffect(() => {
+    if (status === 'logged-in' && user && phase === 'loading') {
+      // Session restored — check if returning user for biometric
+      handleReturningUser();
+    } else if (status === 'logged-in' && user && (phase === 'login' || phase === 'otp')) {
+      // Just logged in via email/google — save session and proceed
+      saveSessionAndProceed();
+    } else if (status === 'logged-out' && phase === 'loading') {
+      // No session — show login form
+      setPhase('login');
+    }
+  }, [status, user]);
+
+  const checkSession = async () => {
+    try {
+      const stored = await SecureStore.getItemAsync(SESSION_KEY);
+      if (stored && status === 'logged-in' && user) {
+        handleReturningUser();
+      } else if (status === 'logged-out') {
+        setPhase('login');
+      }
+      // If status is 'initializing', we wait for the useEffect above
+    } catch {
+      setPhase('login');
+    }
+  };
+
+  const handleReturningUser = async () => {
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+      const supportedTypes = await LocalAuthentication.supportedAuthenticationTypesAsync();
+
+      if (hasHardware && isEnrolled) {
+        // Determine biometric type for display
+        if (supportedTypes.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
+          setBiometricType('Face ID');
+        } else if (supportedTypes.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
+          setBiometricType('Fingerprint');
+        } else {
+          setBiometricType('Biometric');
+        }
+        setPhase('biometric');
+        promptBiometric();
+      } else {
+        // No biometric available — just proceed
+        await navigateToHome();
+      }
+    } catch {
+      await navigateToHome();
+    }
+  };
+
+  const promptBiometric = async () => {
+    try {
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Verify your identity to access 958',
+        fallbackLabel: 'Use passcode',
+        cancelLabel: 'Cancel',
+        disableDeviceFallback: false,
+      });
+
+      if (result.success) {
+        await navigateToHome();
+      }
+      // If not success, user stays on biometric screen with retry button
+    } catch (error) {
+      console.error('Biometric error:', error);
+    }
+  };
+
+  const saveSessionAndProceed = async () => {
+    try {
+      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify({
+        email: user?.email,
+        timestamp: Date.now(),
+      }));
+    } catch {}
+    await navigateToHome();
+  };
+
+  const navigateToHome = async () => {
     try {
       const response = await fetch(`${API_URL}/api/users/init`, {
         method: 'POST',
@@ -75,15 +156,13 @@ export default function AuthScreen() {
         body: JSON.stringify({ email: user?.email }),
       });
       const data = await response.json();
-      
-      // Navigate based on onboarding step
+
       if (data.user?.onboardingStep === 'completed') {
         router.replace('/(tabs)');
       } else {
         router.replace('/onboarding/phone');
       }
-    } catch (error) {
-      console.error('Error initializing user:', error);
+    } catch {
       router.replace('/onboarding/phone');
     }
   };
@@ -94,14 +173,11 @@ export default function AuthScreen() {
       return;
     }
     setIsPending(true);
-    setHasAttemptedLogin(true);
     try {
       const res = await crossmintAuth?.sendEmailOtp(email);
-      if (res == null) {
-        throw new Error('Auth client not ready');
-      }
+      if (res == null) throw new Error('Auth client not ready');
       setEmailId(res.emailId);
-      setOtpSent(true);
+      setPhase('otp');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to send OTP';
       Alert.alert('Error', message);
@@ -118,9 +194,7 @@ export default function AuthScreen() {
     setIsPending(true);
     try {
       const oneTimeSecret = await crossmintAuth?.confirmEmailOtp(email, emailId, otp);
-      if (oneTimeSecret == null) {
-        throw new Error('Auth client not ready');
-      }
+      if (oneTimeSecret == null) throw new Error('Auth client not ready');
       await createAuthSession(oneTimeSecret);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid OTP. Please try again.';
@@ -131,26 +205,68 @@ export default function AuthScreen() {
   };
 
   const handleGoogleSignIn = () => {
-    setHasAttemptedLogin(true);
     loginWithOAuth('google');
   };
 
-  const resetEmailFlow = () => {
-    setOtpSent(false);
-    setOtp('');
-    setEmailId('');
+  const handleLogoutAndLogin = async () => {
+    try {
+      await SecureStore.deleteItemAsync(SESSION_KEY);
+      await logout();
+      setPhase('login');
+    } catch {
+      setPhase('login');
+    }
   };
 
-  if (status === 'initializing') {
+  // ===== RENDER PHASES =====
+
+  // Phase: Loading (no flash — shows spinner while Crossmint initializes)
+  if (phase === 'loading' || status === 'initializing') {
     return (
       <View style={styles.loadingContainer}>
         <StatusBar style="light" />
+        <Text style={styles.loadingLogo}>958</Text>
         <ActivityIndicator size="large" color={COLORS.accent} />
-        <Text style={styles.loadingText}>Initializing...</Text>
+        <Text style={styles.loadingText}>Checking session...</Text>
       </View>
     );
   }
 
+  // Phase: Biometric gate for returning users
+  if (phase === 'biometric') {
+    return (
+      <View style={styles.biometricContainer}>
+        <StatusBar style="light" />
+        <Text style={styles.biometricLogo}>958</Text>
+        <View style={styles.biometricIconWrap}>
+          <Ionicons
+            name={biometricType === 'Face ID' ? 'scan-outline' : 'finger-print-outline'}
+            size={64}
+            color={COLORS.accent}
+          />
+        </View>
+        <Text style={styles.biometricTitle}>Welcome back</Text>
+        <Text style={styles.biometricSubtitle}>
+          Use {biometricType} to unlock 958
+        </Text>
+
+        <TouchableOpacity style={styles.biometricButton} onPress={promptBiometric}>
+          <Ionicons
+            name={biometricType === 'Face ID' ? 'scan-outline' : 'finger-print-outline'}
+            size={20}
+            color={COLORS.bg}
+          />
+          <Text style={styles.biometricButtonText}>Unlock with {biometricType}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.switchAccountBtn} onPress={handleLogoutAndLogin}>
+          <Text style={styles.switchAccountText}>Switch account</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // Phase: Login (email input) / OTP
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -161,29 +277,25 @@ export default function AuthScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Back Button */}
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
 
-        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.logo}>958</Text>
           <Text style={styles.title}>
-            {otpSent ? 'Enter verification code' : 'Welcome back'}
+            {phase === 'otp' ? 'Enter verification code' : 'Welcome back'}
           </Text>
           <Text style={styles.subtitle}>
-            {otpSent
+            {phase === 'otp'
               ? `We sent a code to ${email}`
               : 'Sign in to access your account'}
           </Text>
         </View>
 
-        {/* Auth Form */}
         <View style={styles.form}>
-          {!otpSent ? (
+          {phase === 'login' ? (
             <>
-              {/* Email Input */}
               <View style={styles.inputContainer}>
                 <Text style={styles.inputLabel}>Email</Text>
                 <TextInput
@@ -198,7 +310,6 @@ export default function AuthScreen() {
                 />
               </View>
 
-              {/* Continue Button */}
               <TouchableOpacity
                 style={styles.primaryButton}
                 onPress={sendOtp}
@@ -212,14 +323,12 @@ export default function AuthScreen() {
                 )}
               </TouchableOpacity>
 
-              {/* Divider */}
               <View style={styles.divider}>
                 <View style={styles.dividerLine} />
                 <Text style={styles.dividerText}>or</Text>
                 <View style={styles.dividerLine} />
               </View>
 
-              {/* Google Sign In */}
               <TouchableOpacity
                 style={styles.googleButton}
                 onPress={handleGoogleSignIn}
@@ -231,7 +340,6 @@ export default function AuthScreen() {
             </>
           ) : (
             <>
-              {/* OTP Input */}
               <View style={styles.inputContainer}>
                 <Text style={styles.inputLabel}>Verification Code</Text>
                 <TextInput
@@ -246,7 +354,6 @@ export default function AuthScreen() {
                 />
               </View>
 
-              {/* Verify Button */}
               <TouchableOpacity
                 style={styles.primaryButton}
                 onPress={verifyOtp}
@@ -260,12 +367,11 @@ export default function AuthScreen() {
                 )}
               </TouchableOpacity>
 
-              {/* Resend / Change Email */}
               <View style={styles.otpActions}>
                 <TouchableOpacity onPress={sendOtp} disabled={isPending}>
                   <Text style={styles.linkText}>Resend code</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={resetEmailFlow}>
+                <TouchableOpacity onPress={() => { setPhase('login'); setOtp(''); }}>
                   <Text style={styles.linkText}>Change email</Text>
                 </TouchableOpacity>
               </View>
@@ -273,7 +379,6 @@ export default function AuthScreen() {
           )}
         </View>
 
-        {/* Footer */}
         <Text style={styles.footerText}>
           By continuing, you agree to our Terms of Service and Privacy Policy
         </Text>
@@ -283,68 +388,93 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
+  container: { flex: 1, backgroundColor: COLORS.bg },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
     paddingBottom: 40,
   },
+  // Loading
   loadingContainer: {
     flex: 1,
     backgroundColor: COLORS.bg,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  loadingText: {
-    color: COLORS.textSecondary,
-    marginTop: 16,
-    fontSize: 14,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-    marginBottom: 24,
-  },
-  header: {
-    marginBottom: 40,
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: '300',
+  loadingLogo: {
+    fontSize: 48,
+    fontWeight: '200',
     color: COLORS.text,
-    letterSpacing: 2,
-    marginBottom: 24,
+    letterSpacing: 4,
+    marginBottom: 32,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
-  title: {
+  loadingText: { color: COLORS.textSecondary, marginTop: 16, fontSize: 14 },
+  // Biometric
+  biometricContainer: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  biometricLogo: {
+    fontSize: 48,
+    fontWeight: '200',
+    color: COLORS.text,
+    letterSpacing: 4,
+    marginBottom: 48,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  biometricIconWrap: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(232,213,163,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  biometricTitle: {
     fontSize: 28,
     fontWeight: '300',
     color: COLORS.text,
     marginBottom: 8,
   },
-  subtitle: {
+  biometricSubtitle: {
     fontSize: 16,
     color: COLORS.textSecondary,
-    lineHeight: 24,
+    marginBottom: 40,
   },
-  form: {
-    flex: 1,
+  biometricButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.accent,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: 14,
+    gap: 10,
+    width: '100%',
+    marginBottom: 16,
   },
-  inputContainer: {
-    marginBottom: 24,
+  biometricButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.bg,
   },
-  inputLabel: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
+  switchAccountBtn: { paddingVertical: 12 },
+  switchAccountText: { fontSize: 14, color: COLORS.textSecondary },
+  // Login form
+  backButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'flex-start', marginBottom: 24 },
+  header: { marginBottom: 40 },
+  logo: { fontSize: 32, fontWeight: '300', color: COLORS.text, letterSpacing: 2, marginBottom: 24 },
+  title: { fontSize: 28, fontWeight: '300', color: COLORS.text, marginBottom: 8 },
+  subtitle: { fontSize: 16, color: COLORS.textSecondary, lineHeight: 24 },
+  form: { flex: 1 },
+  inputContainer: { marginBottom: 24 },
+  inputLabel: { fontSize: 12, color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 },
   input: {
     backgroundColor: COLORS.card,
     borderWidth: 1,
@@ -359,11 +489,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 24,
     letterSpacing: 8,
-    fontFamily: Platform.select({
-      ios: 'Menlo',
-      android: 'monospace',
-      default: 'monospace',
-    }),
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
   primaryButton: {
     backgroundColor: COLORS.text,
@@ -373,26 +499,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 24,
   },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.bg,
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: COLORS.border,
-  },
-  dividerText: {
-    color: COLORS.textSecondary,
-    paddingHorizontal: 16,
-    fontSize: 14,
-  },
+  primaryButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.bg },
+  divider: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
+  dividerText: { color: COLORS.textSecondary, paddingHorizontal: 16, fontSize: 14 },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -404,23 +514,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 24,
   },
-  googleButtonText: {
-    fontSize: 16,
-    color: COLORS.text,
-    marginLeft: 12,
-  },
-  otpActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  linkText: {
-    color: COLORS.accent,
-    fontSize: 14,
-  },
-  footerText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 'auto',
-  },
+  googleButtonText: { fontSize: 16, color: COLORS.text, marginLeft: 12 },
+  otpActions: { flexDirection: 'row', justifyContent: 'space-between' },
+  linkText: { color: COLORS.accent, fontSize: 14 },
+  footerText: { fontSize: 12, color: COLORS.textSecondary, textAlign: 'center', marginTop: 'auto' },
 });

@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCrossmintAuth } from '@crossmint/client-sdk-react-native-ui';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import * as SecureStore from 'expo-secure-store';
 
 const COLORS = {
   bg: '#0A0A0A',
@@ -98,7 +99,13 @@ export default function SelfieScreen() {
         const verifyData = await verifyResponse.json();
         
         // Navigate to home after verification
-        setTimeout(() => {
+        setTimeout(async () => {
+          try {
+            await SecureStore.setItemAsync('958_user_session', JSON.stringify({
+              email: user?.email,
+              timestamp: Date.now(),
+            }));
+          } catch {}
           router.replace('/(tabs)');
         }, 2000);
       } else {
