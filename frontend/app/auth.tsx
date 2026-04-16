@@ -43,23 +43,29 @@ export default function AuthScreen() {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [isPending, setIsPending] = useState(false);
+  const [hasAttemptedLogin, setHasAttemptedLogin] = useState(false);
+  const [showLoggedInState, setShowLoggedInState] = useState(false);
 
   const url = Linking.useURL();
 
   // Handle OAuth redirect
   useEffect(() => {
     if (url != null) {
+      setHasAttemptedLogin(true);
       createAuthSession(url);
     }
   }, [url, createAuthSession]);
 
-  // Navigate to phone input when logged in
+  // Check if user is already logged in when screen loads
   useEffect(() => {
-    if (status === 'logged-in' && user) {
-      // Initialize user in backend and navigate to phone screen
+    if (status === 'logged-in' && user && !hasAttemptedLogin) {
+      // User was already logged in, show logged in state
+      setShowLoggedInState(true);
+    } else if (status === 'logged-in' && user && hasAttemptedLogin) {
+      // User just logged in, proceed to onboarding
       initUser();
     }
-  }, [status, user]);
+  }, [status, user, hasAttemptedLogin]);
 
   const initUser = async () => {
     try {
@@ -88,6 +94,7 @@ export default function AuthScreen() {
       return;
     }
     setIsPending(true);
+    setHasAttemptedLogin(true);
     try {
       const res = await crossmintAuth?.sendEmailOtp(email);
       if (res == null) {
@@ -124,6 +131,7 @@ export default function AuthScreen() {
   };
 
   const handleGoogleSignIn = () => {
+    setHasAttemptedLogin(true);
     loginWithOAuth('google');
   };
 
