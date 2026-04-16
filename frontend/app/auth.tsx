@@ -78,7 +78,7 @@ export default function AuthScreen() {
       
       // Navigate based on onboarding step
       if (data.user?.onboardingStep === 'completed') {
-        router.replace('/home');
+        router.replace('/(tabs)');
       } else {
         router.replace('/onboarding/phone');
       }

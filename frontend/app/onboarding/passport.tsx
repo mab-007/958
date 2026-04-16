@@ -59,10 +59,10 @@ export default function PassportScreen() {
       
       if (side === 'front') {
         setFrontImage(base64Data);
-        await uploadDocument('id-passport-front', base64Data, setUploadingFront);
+        await uploadDocument('passport-front', base64Data, setUploadingFront);
       } else {
         setBackImage(base64Data);
-        await uploadDocument('id-passport-back', base64Data, setUploadingBack);
+        await uploadDocument('passport-back', base64Data, setUploadingBack);
       }
     }
   };
@@ -87,10 +87,10 @@ export default function PassportScreen() {
       
       if (side === 'front') {
         setFrontImage(base64Data);
-        await uploadDocument('id-passport-front', base64Data, setUploadingFront);
+        await uploadDocument('passport-front', base64Data, setUploadingFront);
       } else {
         setBackImage(base64Data);
-        await uploadDocument('id-passport-back', base64Data, setUploadingBack);
+        await uploadDocument('passport-back', base64Data, setUploadingBack);
       }
     }
   };

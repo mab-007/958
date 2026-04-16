@@ -99,7 +99,7 @@ export default function SelfieScreen() {
         
         // Navigate to home after verification
         setTimeout(() => {
-          router.replace('/home');
+          router.replace('/(tabs)');
         }, 2000);
       } else {
         Alert.alert('Error', data.error || 'Failed to submit selfie');
