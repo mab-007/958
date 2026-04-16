@@ -32,6 +32,8 @@ const COLORS = {
   error: '#F87171',
 };
 
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
+
 export default function AuthScreen() {
   const { crossmintAuth, createAuthSession, status, user, logout } = useCrossmintAuth();
   const { loginWithOAuth } = useCrossmintAuth();
@@ -51,12 +53,34 @@ export default function AuthScreen() {
     }
   }, [url, createAuthSession]);
 
-  // Navigate to home when logged in
+  // Navigate to phone input when logged in
   useEffect(() => {
     if (status === 'logged-in' && user) {
-      router.replace('/home');
+      // Initialize user in backend and navigate to phone screen
+      initUser();
     }
   }, [status, user]);
+
+  const initUser = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/users/init`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user?.email }),
+      });
+      const data = await response.json();
+      
+      // Navigate based on onboarding step
+      if (data.user?.onboardingStep === 'completed') {
+        router.replace('/home');
+      } else {
+        router.replace('/onboarding/phone');
+      }
+    } catch (error) {
+      console.error('Error initializing user:', error);
+      router.replace('/onboarding/phone');
+    }
+  };
 
   const sendOtp = async () => {
     if (!email.trim() || !email.includes('@')) {
