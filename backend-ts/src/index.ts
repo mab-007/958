@@ -17,6 +17,7 @@ const DB_NAME = process.env.DB_NAME || 'neobank_958';
 
 // Log to verify environment variables are loaded
 console.log('Crossmint API Key loaded:', process.env.CROSSMINT_SERVER_API_KEY ? 'Yes' : 'No');
+console.log('MongoDB URL:', MONGO_URL.includes('mongodb.net') ? 'Atlas' : 'Local');
 
 // Middleware
 app.use(cors());
@@ -32,8 +33,9 @@ app.get('/api/health', (req, res) => {
 app.use('/api/users', userRoutes);
 
 // Connect to MongoDB and start server
+const mongoUri = MONGO_URL.includes('mongodb.net') ? MONGO_URL : `${MONGO_URL}/${DB_NAME}`;
 mongoose
-  .connect(`${MONGO_URL}/${DB_NAME}`)
+  .connect(mongoUri)
   .then(() => {
     console.log('Connected to MongoDB');
     app.listen(PORT, () => {

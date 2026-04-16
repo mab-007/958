@@ -44,7 +44,7 @@ export default function SelfieScreen() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,
+        quality: 0.3, // Reduced quality for smaller file size
         base64: true,
       });
 
@@ -177,17 +177,18 @@ export default function SelfieScreen() {
             )}
           </View>
         ) : (
-          <CameraView
-            ref={cameraRef}
-            style={styles.camera}
-            facing="front"
-            onCameraReady={() => setCameraReady(true)}
-          >
+          <View style={styles.camera}>
+            <CameraView
+              ref={cameraRef}
+              style={StyleSheet.absoluteFillObject}
+              facing="front"
+              onCameraReady={() => setCameraReady(true)}
+            />
             {/* Face Overlay Guide */}
             <View style={styles.faceGuide}>
               <View style={styles.faceCircle} />
             </View>
-          </CameraView>
+          </View>
         )}
       </View>
 
