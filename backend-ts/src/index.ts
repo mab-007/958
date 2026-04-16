@@ -10,6 +10,7 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import userRoutes from './routes/users';
 import walletRoutes from './routes/wallet';
+import cardsRoutes from './routes/cards';
 
 const app = express();
 const PORT = process.env.PORT || 8001;
@@ -33,6 +34,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/users', userRoutes);
 app.use('/api/wallet', walletRoutes);
+app.use('/api/cards', cardsRoutes);
 
 // Connect to MongoDB and start server
 const mongoUri = MONGO_URL.includes('mongodb.net') ? MONGO_URL : `${MONGO_URL}/${DB_NAME}`;

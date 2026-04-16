@@ -255,10 +255,82 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: NEW Wallet get endpoint working perfectly. Retrieves wallet with all expected fields (id, walletAddress, chain, walletType, createdAt). Returns 404 for non-existent users."
 
+  - task: "Cards add endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/cards - Card addition working perfectly. Creates card with email, last4, brand, nickname. Returns card object with all expected fields (_id, email, last4, brand, nickname, isActive, timestamps). Proper validation rejects missing email/last4 with 400 status."
+
+  - task: "Cards get endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/cards/:email - Card retrieval working perfectly. Returns array of active cards for user with all expected fields. Correctly filters by isActive=true and sorts by createdAt desc."
+
+  - task: "Preferences create endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/cards/preferences - Preference creation working perfectly. Creates spending rule with email, merchantName, maxAmount, period, isEnabled. Returns preference object with all expected fields. Proper validation rejects missing required fields with 400 status."
+
+  - task: "Preferences get endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/cards/preferences/:email - Preference retrieval working perfectly. Returns array of preferences for user sorted by createdAt desc. All expected fields present (merchantName, maxAmount, period, isEnabled)."
+
+  - task: "Preferences update endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: PUT /api/cards/preferences/:id - Preference update working perfectly. Successfully toggles isEnabled from true to false. Returns updated preference object with correct values and updated timestamp."
+
+  - task: "Chat proxy endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/cards.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/cards/chat - Chat proxy working perfectly. Successfully proxies requests to Python AI service on port 8002. Returns AI response with 'response' and 'session_id' fields. AI responds appropriately as 958 AI Agent for card management and spending preferences. Response time ~2-3 seconds."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
-  test_sequence: 1
+  test_sequence: 2
   run_ui: false
 
 test_plan:
@@ -275,3 +347,5 @@ agent_communication:
     message: "Backend changes: 1) Moved legal fields (acceptedPrivacyPolicy, acceptedTerms, etc.) from Onboarding model to KYC model. Updated /legal route to save legal acceptance to KYC table. 2) Created new Wallet model (userId, email, walletAddress, chain, walletType) and wallet routes (POST /api/wallet/save, GET /api/wallet/:email). 3) Registered wallet routes in index.ts. Backend is running on port 8001 with MongoDB Atlas. Test all endpoints, especially /api/users/legal (should write to KYC not Onboarding) and the new /api/wallet/* routes."
   - agent: "testing"
     message: "✅ BACKEND TESTING COMPLETE: All critical backend APIs tested and working perfectly! Key findings: 1) CRITICAL REQUIREMENT MET - Legal acceptance correctly saves to KYC table (verified in code). 2) NEW Wallet endpoints working flawlessly - save/get with proper validation. 3) User onboarding flow working end-to-end. 4) All high-priority endpoints tested and passing. 5) Crossmint integration errors in logs are expected (project not configured for KYC region) but don't affect core functionality. Backend is production-ready for the 958 Neo Bank app."
+  - agent: "testing"
+    message: "✅ CARDS & PREFERENCES API TESTING COMPLETE: All new Cards, Preferences, and Chat proxy endpoints tested and working perfectly! Test results: 1) Cards API - Add/Get cards working with proper validation (POST /api/cards, GET /api/cards/:email). 2) Preferences API - Create/Get/Update spending preferences working flawlessly (POST/GET/PUT /api/cards/preferences/*). 3) Chat Proxy - AI chat service integration working perfectly, proxies to Python service on port 8002 with proper 958 AI Agent responses. 4) All validation tests passing - proper 400 errors for missing required fields. 5) All 11 test cases passed with 100% success rate. Backend Cards functionality is production-ready."
