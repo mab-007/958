@@ -23,8 +23,9 @@ const { width, height } = Dimensions.get('screen');
 // Reference image URL
 const BACKGROUND_IMAGE = 'https://customer-assets.emergentagent.com/job_stablecoin-bank-1/artifacts/ia8i62nw_image.png';
 
-// Taglines inspired by Bolt's speed
-const TAGLINES = [
+// All text lines to type (main tagline + bolt-inspired lines)
+const TYPING_LINES = [
+  "For travelers,\nentrepreneurs, and\nglobal investors.",
   "Lightning fast payments.",
   "9.58 seconds to anywhere.",
   "Speed of a champion.",
@@ -33,51 +34,54 @@ const TAGLINES = [
 
 export default function GetStartedScreen() {
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [currentTaglineIndex, setCurrentTaglineIndex] = useState(0);
+  const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
   // Typing animation effect
   useEffect(() => {
-    const currentTagline = TAGLINES[currentTaglineIndex];
+    const currentLine = TYPING_LINES[currentLineIndex];
     let charIndex = 0;
     setIsTyping(true);
     setDisplayedText('');
 
     const typingInterval = setInterval(() => {
-      if (charIndex < currentTagline.length) {
-        setDisplayedText(currentTagline.substring(0, charIndex + 1));
+      if (charIndex < currentLine.length) {
+        setDisplayedText(currentLine.substring(0, charIndex + 1));
         charIndex++;
       } else {
         clearInterval(typingInterval);
         setIsTyping(false);
         
-        // Wait then fade out and change tagline
+        // Wait then fade out and change line
         setTimeout(() => {
           Animated.timing(fadeAnim, {
             toValue: 0,
-            duration: 500,
+            duration: 400,
             useNativeDriver: true,
           }).start(() => {
-            setCurrentTaglineIndex((prev) => (prev + 1) % TAGLINES.length);
+            setCurrentLineIndex((prev) => (prev + 1) % TYPING_LINES.length);
             Animated.timing(fadeAnim, {
               toValue: 1,
               duration: 300,
               useNativeDriver: true,
             }).start();
           });
-        }, 2500);
+        }, 2000);
       }
-    }, 50);
+    }, 40);
 
     return () => clearInterval(typingInterval);
-  }, [currentTaglineIndex]);
+  }, [currentLineIndex]);
 
   const handleGetStarted = () => {
     console.log('Get Started pressed');
     // router.push('/onboarding');
   };
+
+  // Check if current line is the main tagline (multiline)
+  const isMainTagline = currentLineIndex === 0;
 
   return (
     <View style={styles.container}>
@@ -96,9 +100,9 @@ export default function GetStartedScreen() {
         </View>
       )}
 
-      {/* Overlay to cover original branding */}
-      <View style={styles.brandingOverlay}>
-        {/* Cover the original ARQ logo and DolarApp text */}
+      {/* 958 Overlay on the card */}
+      <View style={styles.cardOverlay}>
+        <Text style={styles.cardLogoText}>958</Text>
       </View>
       
       {/* Gradient Overlay - Stronger to cover original branding */}
@@ -109,16 +113,9 @@ export default function GetStartedScreen() {
       >
         {/* Content positioned at bottom */}
         <View style={styles.content}>
-          {/* Main Tagline with typing effect */}
-          <View style={styles.taglineContainer}>
-            <Text style={styles.taglineStatic}>
-              For travelers,{'\n'}entrepreneurs, and{'\n'}global investors.
-            </Text>
-          </View>
-
-          {/* Dynamic typing tagline */}
+          {/* Dynamic typing text */}
           <Animated.View style={[styles.typingContainer, { opacity: fadeAnim }]}>
-            <Text style={styles.typingText}>
+            <Text style={isMainTagline ? styles.mainTagline : styles.secondaryTagline}>
               {displayedText}
               {isTyping && <Text style={styles.cursor}>|</Text>}
             </Text>
@@ -128,11 +125,8 @@ export default function GetStartedScreen() {
           <View style={styles.brandContainer}>
             <View style={styles.logoRow}>
               <Text style={styles.logoText}>958</Text>
-              <View style={styles.visaBadge}>
-                <Text style={styles.visaText}>VISA</Text>
-              </View>
+              <Text style={styles.visaText}>visa</Text>
             </View>
-            <Text style={styles.tagSubtext}>STABLECOIN BANKING • WORLD RECORD SPEED</Text>
           </View>
 
           {/* Get Started Button */}
@@ -183,13 +177,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#0A0A0A',
   },
-  brandingOverlay: {
+  cardOverlay: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: '45%',
-    backgroundColor: 'transparent',
+    top: '28%',
+    left: '15%',
+    zIndex: 10,
+  },
+  cardLogoText: {
+    fontSize: 28,
+    fontWeight: '300',
+    color: '#FFFFFF',
+    letterSpacing: 3,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
   gradient: {
     ...StyleSheet.absoluteFillObject,
@@ -199,73 +200,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: Platform.select({ web: 40, ios: 50, android: 40, default: 40 }),
   },
-  taglineContainer: {
-    marginBottom: 16,
+  typingContainer: {
+    minHeight: 140,
+    marginBottom: 24,
+    justifyContent: 'flex-end',
   },
-  taglineStatic: {
+  mainTagline: {
     fontSize: 32,
     fontWeight: '300',
     color: '#FFFFFF',
     lineHeight: 42,
     letterSpacing: -0.5,
   },
-  typingContainer: {
-    height: 32,
-    marginBottom: 24,
-  },
-  typingText: {
-    fontSize: 18,
-    fontWeight: '500',
+  secondaryTagline: {
+    fontSize: 24,
+    fontWeight: '300',
     color: '#E8D5A3', // Muted gold accent
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({
-      ios: 'Menlo',
-      android: 'monospace',
-      default: 'monospace',
-    }),
+    lineHeight: 32,
+    letterSpacing: 0,
   },
   cursor: {
     color: '#E8D5A3',
-    fontWeight: '300',
+    fontWeight: '200',
   },
   brandContainer: {
     marginBottom: 32,
   },
   logoRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
+    alignItems: 'baseline',
   },
   logoText: {
-    fontSize: 42,
-    fontWeight: '700',
+    fontSize: 32,
+    fontWeight: '300',
     color: '#FFFFFF',
-    letterSpacing: 4,
-    fontFamily: Platform.select({
-      ios: 'Menlo',
-      android: 'monospace',
-      default: 'monospace',
-    }),
-  },
-  visaBadge: {
-    marginLeft: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 4,
+    letterSpacing: 2,
   },
   visaText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A1F71', // Visa blue
-    letterSpacing: 2,
+    fontSize: 20,
+    fontWeight: '300',
+    color: '#FFFFFF',
+    marginLeft: 16,
     fontStyle: 'italic',
-  },
-  tagSubtext: {
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.6)',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   getStartedButton: {
     backgroundColor: '#FFFFFF',
