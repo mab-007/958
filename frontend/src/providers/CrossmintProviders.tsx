@@ -1,10 +1,11 @@
 // src/providers/CrossmintProviders.tsx
-// Crossmint Auth Provider wrapper
+// Crossmint Auth + Wallet Provider wrapper
 
 import React from 'react';
 import {
   CrossmintProvider,
   CrossmintAuthProvider,
+  CrossmintWalletProvider,
 } from '@crossmint/client-sdk-react-native-ui';
 
 const CROSSMINT_API_KEY = process.env.EXPO_PUBLIC_CROSSMINT_API_KEY || '';
@@ -17,7 +18,14 @@ export default function CrossmintProviders({ children }: ProvidersProps) {
   return (
     <CrossmintProvider apiKey={CROSSMINT_API_KEY}>
       <CrossmintAuthProvider>
-        {children}
+        <CrossmintWalletProvider
+          createOnLogin={{
+            chain: 'base-sepolia',
+            recovery: { type: 'email' },
+          }}
+        >
+          {children}
+        </CrossmintWalletProvider>
       </CrossmintAuthProvider>
     </CrossmintProvider>
   );

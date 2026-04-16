@@ -55,7 +55,7 @@ router.post('/init', async (req: Request, res: Response) => {
         onboardingStep: onboarding.currentStep,
         verificationStatus: kyc.currentVerificationStatus,
         hasPhone: !!onboarding.phoneNumber,
-        hasLegal: onboarding.acceptedPrivacyPolicy,
+        hasLegal: kyc.acceptedPrivacyPolicy,
         hasName: !!onboarding.firstName,
         hasPassport: kyc.documents.length > 0,
         hasDueDiligence: !!onboarding.employmentStatus,
@@ -102,7 +102,7 @@ router.put('/phone', async (req: Request, res: Response) => {
   }
 });
 
-// Accept legal documents (TNC/Privacy Policy)
+// Accept legal documents (TNC/Privacy Policy) — stored in KYC table
 router.put('/legal', async (req: Request, res: Response) => {
   try {
     const { email, acceptedPrivacyPolicy } = req.body;
@@ -123,15 +123,22 @@ router.put('/legal', async (req: Request, res: Response) => {
       console.error('Crossmint API error:', crossmintError.response?.data || crossmintError.message);
     }
 
-    const onboarding = await Onboarding.findOneAndUpdate(
+    // Save legal acceptance to KYC table
+    await KYC.findOneAndUpdate(
       { userId: user._id },
       {
         acceptedPrivacyPolicy: true,
         privacyPolicyAcceptedAt: new Date(),
         acceptedTerms: true,
         termsAcceptedAt: new Date(),
-        currentStep: 'name',
       },
+      { new: true, upsert: true }
+    );
+
+    // Update onboarding step only
+    const onboarding = await Onboarding.findOneAndUpdate(
+      { userId: user._id },
+      { currentStep: 'name' },
       { new: true }
     );
 

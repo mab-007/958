@@ -52,12 +52,6 @@ export interface IOnboarding extends Document {
   phoneNumber?: string;
   countryCode?: string;
   
-  // Legal
-  acceptedPrivacyPolicy: boolean;
-  privacyPolicyAcceptedAt?: Date;
-  acceptedTerms: boolean;
-  termsAcceptedAt?: Date;
-  
   // Personal Details
   firstName?: string;
   lastName?: string;
@@ -94,12 +88,6 @@ const OnboardingSchema = new Schema<IOnboarding>(
     // Phone
     phoneNumber: { type: String },
     countryCode: { type: String },
-    
-    // Legal
-    acceptedPrivacyPolicy: { type: Boolean, default: false },
-    privacyPolicyAcceptedAt: { type: Date },
-    acceptedTerms: { type: Boolean, default: false },
-    termsAcceptedAt: { type: Date },
     
     // Personal Details
     firstName: { type: String },

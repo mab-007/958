@@ -57,6 +57,12 @@ export interface IKYC extends Document {
   userId: mongoose.Types.ObjectId;
   email: string;
   
+  // Legal Acceptance
+  acceptedPrivacyPolicy: boolean;
+  privacyPolicyAcceptedAt?: Date;
+  acceptedTerms: boolean;
+  termsAcceptedAt?: Date;
+  
   // Documents (Passport/ID)
   documents: IKYCDocument[];
   
@@ -150,6 +156,12 @@ const KYCSchema = new Schema<IKYC>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     email: { type: String, required: true },
+    
+    // Legal Acceptance
+    acceptedPrivacyPolicy: { type: Boolean, default: false },
+    privacyPolicyAcceptedAt: { type: Date },
+    acceptedTerms: { type: Boolean, default: false },
+    termsAcceptedAt: { type: Date },
     
     // Documents
     documents: { type: [KYCDocumentSchema], default: [] },
