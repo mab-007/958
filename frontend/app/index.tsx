@@ -100,10 +100,6 @@ export default function GetStartedScreen() {
         </View>
       )}
 
-      {/* 958 Overlay on the card */}
-      <View style={styles.cardOverlay}>
-        <Text style={styles.cardLogoText}>958</Text>
-      </View>
       
       {/* Gradient Overlay - Stronger to cover original branding */}
       <LinearGradient
@@ -125,7 +121,7 @@ export default function GetStartedScreen() {
           <View style={styles.brandContainer}>
             <View style={styles.logoRow}>
               <Text style={styles.logoText}>958</Text>
-              <Text style={styles.visaText}>visa</Text>
+              <Text style={styles.visaText}>VISA</Text>
             </View>
           </View>
 
@@ -177,21 +173,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#0A0A0A',
   },
-  cardOverlay: {
-    position: 'absolute',
-    top: '28%',
-    left: '15%',
-    zIndex: 10,
-  },
-  cardLogoText: {
-    fontSize: 28,
-    fontWeight: '300',
-    color: '#FFFFFF',
-    letterSpacing: 3,
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
-  },
   gradient: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'flex-end',
@@ -237,12 +218,12 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   visaText: {
-    fontSize: 20,
-    fontWeight: '300',
-    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1A1F71', // Visa blue
     marginLeft: 16,
     fontStyle: 'italic',
-    letterSpacing: 1,
+    letterSpacing: -1,
   },
   getStartedButton: {
     backgroundColor: '#FFFFFF',
