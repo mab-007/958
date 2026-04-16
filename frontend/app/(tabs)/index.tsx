@@ -1,7 +1,6 @@
 // app/(tabs)/index.tsx
-// 958 Neo Bank - Wallet Tab L0 (Two Card Layout)
-// Card 1: Stablecoin Balance (tappable → L1 detail)
-// Card 2: Yield Vault (placeholder)
+// 958 Neo Bank - Wallet Tab (Single Page)
+// Balance card, Add Money numpad, Account/Card details, Transactions
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -14,6 +13,8 @@ import {
   ScrollView,
   RefreshControl,
   Alert,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-ui';
@@ -32,19 +33,34 @@ const COLORS = {
   accentDim: 'rgba(232,213,163,0.15)',
   success: '#4ADE80',
   successDim: 'rgba(74,222,128,0.12)',
-  blue: '#60A5FA',
-  blueDim: 'rgba(96,165,250,0.12)',
+  numPadBg: '#1A1A1A',
 };
 
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
+
+type TxItem = {
+  id: string;
+  label: string;
+  date: string;
+  amount: string;
+  type: 'credit' | 'debit';
+  icon: string;
+};
 
 export default function WalletTab() {
   const { user, logout, status } = useCrossmintAuth();
   const { wallet } = useWallet();
 
   const [refreshing, setRefreshing] = useState(false);
-  const [balance, setBalance] = useState<string | null>(null);
+  const [balance, setBalance] = useState<string>('0.00');
   const [walletSaved, setWalletSaved] = useState(false);
+  const [cards, setCards] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<TxItem[]>([]);
+
+  // Add Money modal
+  const [showAddMoney, setShowAddMoney] = useState(false);
+  const [addAmount, setAddAmount] = useState('0');
+  const [addPhase, setAddPhase] = useState<'input' | 'loading' | 'success'>('input');
 
   useEffect(() => {
     if (wallet?.address && user?.email && !walletSaved) {
@@ -54,7 +70,11 @@ export default function WalletTab() {
 
   useEffect(() => {
     if (wallet) fetchBalance();
-  }, [wallet]);
+    if (user?.email) {
+      fetchCards();
+      fetchTransactions();
+    }
+  }, [wallet, user?.email]);
 
   const saveWallet = async () => {
     try {
@@ -73,258 +93,313 @@ export default function WalletTab() {
       if (wallet && typeof (wallet as any).getBalances === 'function') {
         const bals = await (wallet as any).getBalances();
         const usdxm = bals?.find?.((b: any) => b.token === 'usdxm' || b.symbol === 'USDXM');
-        if (usdxm) {
-          setBalance(usdxm.balance || usdxm.amount || '0');
+        if (usdxm) { setBalance(usdxm.balance || usdxm.amount || '0.00'); return; }
+      }
+      setBalance('0.00');
+    } catch { setBalance('0.00'); }
+  };
+
+  const fetchCards = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/cards/${encodeURIComponent(user?.email || '')}`);
+      const data = await res.json();
+      if (data.success) setCards(data.cards);
+    } catch {}
+  };
+
+  const fetchTransactions = async () => {
+    try {
+      if (wallet?.address) {
+        const res = await fetch(`${API_URL}/api/wallet/transactions/${wallet.address}`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.transactions) && data.transactions.length > 0) {
+          const mapped = data.transactions.map((tx: any, i: number) => ({
+            id: tx.id || `tx-${i}`,
+            label: tx.sendParams?.params?.recipient ? `Transfer` : 'Transaction',
+            date: tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : '',
+            amount: tx.sendParams?.params?.amount ? `-$${tx.sendParams.params.amount}` : '',
+            type: 'debit' as const,
+            icon: 'arrow-up-circle-outline',
+          }));
+          setTransactions(mapped);
           return;
         }
       }
-      setBalance('0.00');
-    } catch {
-      setBalance('0.00');
-    }
+      // No real transactions — empty state
+      setTransactions([]);
+    } catch { setTransactions([]); }
   };
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchBalance();
+    await Promise.all([fetchBalance(), fetchCards(), fetchTransactions()]);
     setRefreshing(false);
-  }, [wallet]);
+  }, [wallet, user?.email]);
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      router.replace('/');
-    } catch { Alert.alert('Error', 'Failed to logout'); }
+    try { await logout(); router.replace('/'); } catch {}
   };
 
-  const handleAddMoney = async () => {
-    if (!wallet) {
-      Alert.alert('Wallet Not Ready', 'Please wait for wallet creation.');
-      return;
+  // === Add Money Numpad ===
+  const handleNumPress = (key: string) => {
+    if (key === '<') {
+      setAddAmount(addAmount.length <= 1 ? '0' : addAmount.slice(0, -1));
+    } else if (key === '.') {
+      if (!addAmount.includes('.')) setAddAmount(addAmount + '.');
+    } else {
+      if (addAmount === '0' && key !== '.') { setAddAmount(key); }
+      else {
+        const parts = addAmount.split('.');
+        if (parts.length === 2 && parts[1].length >= 2) return;
+        if (addAmount.replace('.', '').length >= 8) return;
+        setAddAmount(addAmount + key);
+      }
     }
+  };
+
+  const executeAddMoney = async () => {
+    const amt = parseFloat(addAmount);
+    if (amt <= 0 || !wallet) return;
+    setAddPhase('loading');
     try {
-      const balances = await (wallet as any).stagingFund(10);
-      Alert.alert('Funded!', '10 USDXM added to your wallet.');
-      setBalance(null); // trigger refetch
-      fetchBalance();
+      await (wallet as any).stagingFund(amt);
+      setAddPhase('success');
+      setTimeout(async () => {
+        setShowAddMoney(false);
+        setAddAmount('0');
+        setAddPhase('input');
+        await fetchBalance();
+      }, 2000);
     } catch (e: any) {
+      setAddPhase('input');
       Alert.alert('Error', e?.message || 'Failed to add funds');
     }
   };
 
-  const truncateAddress = (addr: string) => addr ? `····${addr.slice(-4)}` : '';
-  const walletAddress = wallet?.address || '';
+  const truncAddr = (a: string) => a ? `xx ${a.slice(-4)}` : '';
+  const numKeys = [['1','2','3'],['4','5','6'],['7','8','9'],['.','0','<']];
 
   if (status === 'initializing') {
-    return (
-      <View style={styles.loadingContainer}>
-        <StatusBar style="light" />
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
+    return <View style={styles.center}><StatusBar style="light" /><ActivityIndicator size="large" color={COLORS.accent} /></View>;
   }
-
-  if (status === 'logged-out') {
-    router.replace('/');
-    return null;
-  }
+  if (status === 'logged-out') { router.replace('/'); return null; }
 
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
       >
         {/* Header */}
-        <View style={styles.topBar}>
-          <Text style={styles.pageTitle}>Banking</Text>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Cash Details</Text>
           <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={22} color={COLORS.textSecondary} />
+            <Ionicons name="log-out-outline" size={20} color={COLORS.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        {/* Card 1: Stablecoin Balance */}
-        <TouchableOpacity
-          style={styles.balanceCard}
-          activeOpacity={0.85}
-          onPress={() => router.push('/wallet-detail')}
-        >
-          <Text style={styles.cardLabel}>
-            Stablecoin Wallet {truncateAddress(walletAddress)}
-          </Text>
-
-          <Text style={styles.balanceAmount}>
-            ${balance ?? '—'}
-          </Text>
-
-          <View style={styles.yieldHint}>
-            <Ionicons name="trending-up" size={16} color={COLORS.success} />
-            <Text style={styles.yieldHintText}>Earn yield on your stablecoins</Text>
+        {/* Balance Card */}
+        <View style={styles.balanceCard}>
+          <Text style={styles.balLabel}>USDXM Balance</Text>
+          <Text style={styles.balAmount}>${balance}</Text>
+          <View style={styles.interestPill}>
+            <Text style={styles.interestText}>+ $0.00 Interest this month</Text>
           </View>
-
-          {/* Add Money CTA inside card */}
-          <TouchableOpacity style={styles.addMoneyCTA} onPress={handleAddMoney} activeOpacity={0.8}>
-            <Ionicons name="add-circle-outline" size={20} color={COLORS.accent} />
-            <Text style={styles.addMoneyText}>Add Money</Text>
-            <Text style={styles.addMoneySubtext}>Get 10 USDXM testnet tokens</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
-
-        {/* Card 2: Yield Vault */}
-        <View style={styles.yieldCard}>
-          <View style={styles.yieldCardHeader}>
-            <Text style={styles.cardLabel}>Yield Vault</Text>
-            <View style={styles.comingSoonBadge}>
-              <Ionicons name="flash" size={12} color={COLORS.blue} />
-              <Text style={styles.comingSoonText}>Coming Soon</Text>
-            </View>
+          <View style={styles.ctaRow}>
+            <TouchableOpacity style={styles.addMoneyBtn} onPress={() => setShowAddMoney(true)} activeOpacity={0.8}>
+              <Ionicons name="add" size={18} color={COLORS.bg} />
+              <Text style={styles.addMoneyBtnText}>Add money</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.exchangeBtn} onPress={() => Alert.alert('Coming Soon', 'Exchange feature under development.')} activeOpacity={0.8}>
+              <Ionicons name="swap-horizontal" size={18} color={COLORS.text} />
+              <Text style={styles.exchangeBtnText}>Exchange</Text>
+            </TouchableOpacity>
           </View>
+        </View>
 
-          <Text style={styles.yieldBalance}>$0</Text>
+        {/* Details Section */}
+        <Text style={styles.sectionLabel}>DETAILS</Text>
 
-          <View style={styles.yieldHint}>
-            <Ionicons name="trending-up" size={16} color={COLORS.blue} />
-            <Text style={[styles.yieldHintText, { color: COLORS.blue }]}>
-              Earn up to 5% APY on USDXM
+        {/* Account Details */}
+        <View style={styles.detailRow}>
+          <View style={styles.detailIconWrap}>
+            <Ionicons name="person-outline" size={20} color={COLORS.textSecondary} />
+          </View>
+          <View style={styles.detailInfo}>
+            <Text style={styles.detailTitle}>Account details</Text>
+            <Text style={styles.detailValue}>{truncAddr(wallet?.address || '')}</Text>
+          </View>
+        </View>
+
+        {/* Virtual Card */}
+        <View style={styles.detailRow}>
+          <View style={styles.detailIconWrap}>
+            <Ionicons name="card-outline" size={20} color={COLORS.textSecondary} />
+          </View>
+          <View style={styles.detailInfo}>
+            <Text style={styles.detailTitle}>Card</Text>
+            <Text style={styles.detailValue}>
+              {cards.length > 0 ? `xx ${cards[0].last4}` : 'xx 4242'}
             </Text>
           </View>
-
-          <TouchableOpacity
-            style={styles.investButton}
-            onPress={() => Alert.alert('Coming Soon', 'Yield Vault is under development. Stake your USDXM and earn up to 5% APY.')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.investButtonText}>Invest now</Text>
-          </TouchableOpacity>
+          <View style={styles.orderCardBadge}>
+            <Text style={styles.orderCardText}>Order Physical Card</Text>
+          </View>
         </View>
+
+        {/* Transactions */}
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>Recent transactions</Text>
+
+        {transactions.length === 0 ? (
+          <View style={styles.emptyTx}>
+            <Ionicons name="receipt-outline" size={40} color={COLORS.textTertiary} />
+            <Text style={styles.emptyTxText}>No transactions yet</Text>
+            <Text style={styles.emptyTxSub}>Add money or make a transfer to get started</Text>
+          </View>
+        ) : (
+          transactions.map((tx) => (
+            <View key={tx.id} style={styles.txRow}>
+              <View style={styles.txIcon}>
+                <Ionicons name={tx.icon as any} size={20} color={tx.type === 'credit' ? COLORS.success : COLORS.accent} />
+              </View>
+              <View style={styles.txInfo}>
+                <Text style={styles.txLabel}>{tx.label}</Text>
+                <Text style={styles.txDate}>{tx.date}</Text>
+              </View>
+              <Text style={[styles.txAmount, tx.type === 'credit' && { color: COLORS.success }]}>
+                {tx.amount}
+              </Text>
+            </View>
+          ))
+        )}
       </ScrollView>
+
+      {/* Add Money Modal */}
+      <Modal visible={showAddMoney} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {addPhase === 'success' ? (
+              <View style={styles.successView}>
+                <Ionicons name="checkmark-circle" size={72} color={COLORS.success} />
+                <Text style={styles.successTitle}>Funded!</Text>
+                <Text style={styles.successSub}>${addAmount} USDXM added</Text>
+              </View>
+            ) : addPhase === 'loading' ? (
+              <View style={styles.successView}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={styles.loadingTitle}>Adding funds...</Text>
+                <Text style={styles.successSub}>This may take a moment</Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Add Money</Text>
+                  <TouchableOpacity onPress={() => { setShowAddMoney(false); setAddAmount('0'); }} style={styles.closeBtn}>
+                    <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.amountDisplay}>
+                  <Text style={styles.amountText}>${addAmount}</Text>
+                  <Text style={styles.amountToken}>USDXM</Text>
+                </View>
+
+                <View style={styles.numPad}>
+                  {numKeys.map((row, ri) => (
+                    <View key={ri} style={styles.numRow}>
+                      {row.map((key) => (
+                        <TouchableOpacity key={key} style={styles.numKey} onPress={() => handleNumPress(key)} activeOpacity={0.5}>
+                          {key === '<' ? (
+                            <Ionicons name="backspace-outline" size={24} color={COLORS.text} />
+                          ) : (
+                            <Text style={styles.numKeyText}>{key}</Text>
+                          )}
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.addBtn, parseFloat(addAmount) <= 0 && styles.addBtnDisabled]}
+                  onPress={executeAddMoney}
+                  disabled={parseFloat(addAmount) <= 0}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.addBtnText}>Add</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  scrollContent: {
+  center: { flex: 1, backgroundColor: COLORS.bg, justifyContent: 'center', alignItems: 'center' },
+  scroll: {
     flexGrow: 1,
     paddingHorizontal: 20,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
     paddingBottom: 24,
   },
-  loadingContainer: { flex: 1, backgroundColor: COLORS.bg, justifyContent: 'center', alignItems: 'center' },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  logoutBtn: {
-    width: 44, height: 44, borderRadius: 22,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
-    justifyContent: 'center', alignItems: 'center',
-  },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  headerTitle: { fontSize: 26, fontWeight: '700', color: COLORS.text },
+  logoutBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
   // Balance Card
-  balanceCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    marginBottom: 16,
-  },
-  cardLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginBottom: 12,
-    letterSpacing: 0.5,
-  },
-  balanceAmount: {
-    fontSize: 48,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: 8,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  yieldHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 20,
-  },
-  yieldHintText: {
-    fontSize: 13,
-    color: COLORS.success,
-    fontWeight: '500',
-  },
-  addMoneyCTA: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.accentDim,
-    borderRadius: 12,
-    padding: 14,
-    gap: 10,
-  },
-  addMoneyText: {
-    fontSize: 15,
-    color: COLORS.accent,
-    fontWeight: '600',
-  },
-  addMoneySubtext: {
-    fontSize: 12,
-    color: COLORS.textTertiary,
-    marginLeft: 'auto',
-  },
-  // Yield Card
-  yieldCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    marginBottom: 16,
-  },
-  yieldCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  comingSoonBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.blueDim,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  comingSoonText: {
-    fontSize: 11,
-    color: COLORS.blue,
-    fontWeight: '600',
-  },
-  yieldBalance: {
-    fontSize: 48,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: 8,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  investButton: {
-    backgroundColor: COLORS.text,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  investButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.bg,
-  },
+  balanceCard: { backgroundColor: COLORS.card, borderRadius: 20, padding: 24, borderWidth: 1, borderColor: COLORS.borderLight, marginBottom: 28 },
+  balLabel: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 8 },
+  balAmount: { fontSize: 44, fontWeight: '700', color: COLORS.text, marginBottom: 12, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) },
+  interestPill: { backgroundColor: COLORS.successDim, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginBottom: 20 },
+  interestText: { fontSize: 13, color: COLORS.success, fontWeight: '500' },
+  ctaRow: { flexDirection: 'row', gap: 12 },
+  addMoneyBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: COLORS.text, paddingVertical: 14, borderRadius: 28 },
+  addMoneyBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.bg },
+  exchangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: COLORS.borderLight, paddingVertical: 14, borderRadius: 28 },
+  exchangeBtnText: { fontSize: 15, fontWeight: '500', color: COLORS.text },
+  // Details
+  sectionLabel: { fontSize: 12, color: COLORS.textTertiary, letterSpacing: 1.5, marginBottom: 16 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 10, gap: 14 },
+  detailIconWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
+  detailInfo: { flex: 1 },
+  detailTitle: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 2 },
+  detailValue: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  orderCardBadge: { backgroundColor: COLORS.accentDim, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  orderCardText: { fontSize: 10, color: COLORS.accent, fontWeight: '600', letterSpacing: 0.5 },
+  // Transactions
+  emptyTx: { alignItems: 'center', paddingVertical: 40 },
+  emptyTxText: { fontSize: 16, color: COLORS.textSecondary, marginTop: 12 },
+  emptyTxSub: { fontSize: 13, color: COLORS.textTertiary, marginTop: 4 },
+  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  txIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  txInfo: { flex: 1 },
+  txLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  txDate: { fontSize: 12, color: COLORS.textTertiary, marginTop: 2 },
+  txAmount: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: Platform.select({ ios: 40, default: 24 }), borderWidth: 1, borderColor: COLORS.borderLight, borderBottomWidth: 0, minHeight: '70%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  modalTitle: { fontSize: 22, fontWeight: '600', color: COLORS.text },
+  closeBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.bg, justifyContent: 'center', alignItems: 'center' },
+  amountDisplay: { alignItems: 'center', paddingVertical: 20 },
+  amountText: { fontSize: 52, fontWeight: '700', color: COLORS.accent },
+  amountToken: { fontSize: 12, color: COLORS.textTertiary, letterSpacing: 2, marginTop: 4 },
+  numPad: { flex: 1, justifyContent: 'center', paddingHorizontal: 8, marginBottom: 12 },
+  numRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 },
+  numKey: { width: 68, height: 52, borderRadius: 14, backgroundColor: COLORS.numPadBg, justifyContent: 'center', alignItems: 'center' },
+  numKeyText: { fontSize: 26, fontWeight: '300', color: COLORS.text },
+  addBtn: { backgroundColor: COLORS.accent, paddingVertical: 16, borderRadius: 16, alignItems: 'center' },
+  addBtnDisabled: { opacity: 0.4 },
+  addBtnText: { fontSize: 18, fontWeight: '700', color: COLORS.bg },
+  // Success
+  successView: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
+  successTitle: { fontSize: 28, fontWeight: '300', color: COLORS.text, marginTop: 20 },
+  loadingTitle: { fontSize: 22, fontWeight: '300', color: COLORS.text, marginTop: 20 },
+  successSub: { fontSize: 16, color: COLORS.textSecondary, marginTop: 8 },
 });

@@ -79,4 +79,27 @@ router.get('/:email', async (req: Request, res: Response) => {
   }
 });
 
+// Get wallet transactions from Crossmint
+router.get('/transactions/:walletAddress', async (req: Request, res: Response) => {
+  try {
+    const { walletAddress } = req.params;
+    const apiUrl = process.env.CROSSMINT_API_URL || 'https://staging.crossmint.com/api/2025-06-09';
+    const apiKey = process.env.CROSSMINT_SERVER_API_KEY || '';
+
+    const axios = require('axios');
+    const response = await axios.get(
+      `${apiUrl}/wallets/${walletAddress}/transactions`,
+      {
+        headers: { 'X-API-KEY': apiKey },
+        timeout: 15000,
+      }
+    );
+    res.json({ success: true, transactions: response.data || [] });
+  } catch (error: any) {
+    console.error('Transactions fetch error:', error.response?.data || error.message);
+    // Return empty array instead of error — transactions may not exist yet
+    res.json({ success: true, transactions: [] });
+  }
+});
+
 export default router;
