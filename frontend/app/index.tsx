@@ -77,7 +77,7 @@ export default function GetStartedScreen() {
 
   const handleGetStarted = () => {
     console.log('Get Started pressed');
-    // router.push('/onboarding');
+    router.push('/auth');
   };
 
   // Check if current line is the main tagline (multiline)

@@ -1,22 +1,26 @@
 // app/_layout.tsx
-// Root layout with edge-to-edge immersive navigation
+// Root layout with Crossmint providers and edge-to-edge navigation
 
+import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, StyleSheet, Platform } from 'react-native';
+import CrossmintProviders from '../src/providers/CrossmintProviders';
 
 export default function RootLayout() {
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" translucent backgroundColor="transparent" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: styles.screenContent,
-          animation: 'none',
-        }}
-      />
-    </View>
+    <CrossmintProviders>
+      <View style={styles.container}>
+        <StatusBar style="light" translucent backgroundColor="transparent" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: styles.screenContent,
+            animation: 'fade',
+          }}
+        />
+      </View>
+    </CrossmintProviders>
   );
 }
 
