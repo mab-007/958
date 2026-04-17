@@ -134,11 +134,17 @@ export default function AgentTab() {
         <View style={st.actionWrap}><SlideInCard>
           <View style={[st.miniCard, st.miniCardFrozen]}>
             <View style={st.miniCardRow}>
-              <Text style={st.miniCardBrand}>958</Text>
-              <Ionicons name="snow" size={16} color={C.frozen} />
+              <View style={{flexDirection:'row',alignItems:'center'}}>
+                <Text style={st.miniCardBrand}>958</Text>
+                <View style={st.miniGleam} />
+              </View>
+              <View style={st.miniChip}><View style={st.miniChipInner} /></View>
             </View>
-            <Text style={st.miniCardNum}>•••• •••• •••• 4242</Text>
-            <Text style={[st.miniCardStatus, {color: C.frozen}]}>FROZEN</Text>
+            <View style={st.miniCardBottomRow}>
+              <Text style={[st.miniCardStatus, {color:'#636366'}]}>FROZEN</Text>
+              <View><Text style={st.miniVisa}>VISA</Text><Text style={st.miniInfinite}>Infinite</Text></View>
+            </View>
+            <View style={st.miniFrozenOverlay}><Ionicons name="snow" size={22} color="rgba(255,255,255,0.6)" /></View>
           </View>
         </SlideInCard></View>
       )}
@@ -146,11 +152,16 @@ export default function AgentTab() {
         <View style={st.actionWrap}><SlideInCard>
           <View style={st.miniCard}>
             <View style={st.miniCardRow}>
-              <Text style={st.miniCardBrand}>958</Text>
-              <Ionicons name="shield-checkmark" size={16} color={C.success} />
+              <View style={{flexDirection:'row',alignItems:'center'}}>
+                <Text style={st.miniCardBrand}>958</Text>
+                <View style={st.miniGleam} />
+              </View>
+              <View style={st.miniChip}><View style={st.miniChipInner} /></View>
             </View>
-            <Text style={st.miniCardNum}>•••• •••• •••• 4242</Text>
-            <Text style={[st.miniCardStatus, {color: C.success}]}>ACTIVE</Text>
+            <View style={st.miniCardBottomRow}>
+              <Text style={[st.miniCardStatus, {color:C.success}]}>ACTIVE</Text>
+              <View><Text style={st.miniVisa}>VISA</Text><Text style={st.miniInfinite}>Infinite</Text></View>
+            </View>
           </View>
         </SlideInCard></View>
       )}
@@ -290,12 +301,18 @@ const st = StyleSheet.create({
   bubbleText:{fontSize:15,color:C.text,lineHeight:21},
   // Action cards
   actionWrap:{marginLeft:36,marginTop:8},
-  miniCard:{backgroundColor:'#1A1A2E',borderRadius:14,padding:16,width:200,borderWidth:1,borderColor:C.borderLight},
-  miniCardFrozen:{opacity:0.55,backgroundColor:'#18181B'},
-  miniCardRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10},
-  miniCardBrand:{fontSize:16,fontWeight:'200',color:C.text,letterSpacing:3,fontFamily:MONO},
-  miniCardNum:{fontSize:11,color:C.sub,letterSpacing:2,fontFamily:MONO,marginBottom:6},
-  miniCardStatus:{fontSize:10,fontWeight:'700',letterSpacing:2},
+  miniCard:{backgroundColor:'#111111',borderRadius:14,padding:16,width:200,borderWidth:1,borderColor:'rgba(255,255,255,0.06)'},
+  miniCardFrozen:{opacity:0.45},
+  miniCardRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12},
+  miniCardBrand:{fontSize:22,fontWeight:'700',color:'#C0C0C0',letterSpacing:2},
+  miniGleam:{width:4,height:14,backgroundColor:C.accent,borderRadius:2,transform:[{rotate:'-15deg'}],opacity:0.9,marginLeft:-8,marginTop:4},
+  miniChip:{width:28,height:22,borderRadius:4,backgroundColor:'#D4D4D4',justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'#B0B0B0'},
+  miniChipInner:{width:18,height:14,borderRadius:2,borderWidth:1,borderColor:'#A0A0A0'},
+  miniCardBottomRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end'},
+  miniCardStatus:{fontSize:9,fontWeight:'700',letterSpacing:2,color:C.success},
+  miniVisa:{fontSize:14,fontWeight:'700',color:'#C0C0C0',letterSpacing:1,fontStyle:'italic'},
+  miniInfinite:{fontSize:8,color:'#8A8A8A',letterSpacing:1,textAlign:'right',marginTop:-1},
+  miniFrozenOverlay:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(0,0,0,0.5)',borderRadius:14,justifyContent:'center',alignItems:'center'},
   blockCard:{flexDirection:'row',alignItems:'center',backgroundColor:C.card,borderRadius:12,padding:12,gap:10,borderWidth:1,borderColor:C.border,width:260},
   blockIcon:{width:32,height:32,borderRadius:16,backgroundColor:C.errorDim,justifyContent:'center',alignItems:'center'},
   blockMerchant:{fontSize:14,fontWeight:'600',color:C.text},
