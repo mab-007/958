@@ -181,6 +181,15 @@ export default function TransfersTab() {
         <Text style={styles.tokenLabel}>USDXM</Text>
       </View>
 
+      {/* Suggestion chips */}
+      <View style={styles.chipRow}>
+        {[10, 25, 50, 75].map((v) => (
+          <TouchableOpacity key={v} style={styles.chip} onPress={() => setAmount(String(v))} activeOpacity={0.7}>
+            <Text style={styles.chipText}>${v}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Number Pad */}
       <View style={styles.numPad}>
         {numKeys.map((row, rowIdx) => (
@@ -413,6 +422,10 @@ const styles = StyleSheet.create({
     color: COLORS.bg,
     letterSpacing: 0.5,
   },
+  // Chips
+  chipRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 24, marginBottom: 8 },
+  chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: COLORS.numPadBg, borderWidth: 1, borderColor: COLORS.borderLight },
+  chipText: { fontSize: 14, fontWeight: '600', color: COLORS.accentBright },
   // Modal
   modalOverlay: {
     flex: 1,

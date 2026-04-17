@@ -123,16 +123,14 @@ export default function AuthScreen() {
   const promptBiometric = async () => {
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Verify your identity to access 958',
-        fallbackLabel: 'Use passcode',
-        cancelLabel: 'Cancel',
+        promptMessage: 'Unlock 958',
         disableDeviceFallback: false,
+        cancelLabel: 'Switch account',
       });
 
       if (result.success) {
         await navigateToHome();
       }
-      // If not success, user stays on biometric screen with retry button
     } catch (error) {
       console.error('Biometric error:', error);
     }

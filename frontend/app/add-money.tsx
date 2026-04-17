@@ -142,6 +142,15 @@ export default function AddMoneyScreen() {
         <Text style={styles.amountHint}>Max $100 per transaction</Text>
       </View>
 
+      {/* Suggestion chips */}
+      <View style={styles.chipRow}>
+        {[10, 25, 50, 100].map((v) => (
+          <TouchableOpacity key={v} style={styles.chip} onPress={() => setAmount(String(v))} activeOpacity={0.7}>
+            <Text style={styles.chipText}>${v}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Numpad */}
       <View style={styles.numPad}>
         {numKeys.map((row, ri) => (
@@ -185,6 +194,9 @@ const styles = StyleSheet.create({
   amountSection: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 24, minHeight: 120 },
   amountText: { fontSize: 56, fontWeight: '700', color: COLORS.accent },
   amountHint: { fontSize: 12, color: COLORS.textTertiary, marginTop: 8 },
+  chipRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 24, marginBottom: 8 },
+  chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: COLORS.numPadBg, borderWidth: 1, borderColor: COLORS.borderLight },
+  chipText: { fontSize: 14, fontWeight: '600', color: COLORS.accent },
   numPad: { flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
   numRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 10 },
   numKey: { width: 72, height: 56, borderRadius: 16, backgroundColor: COLORS.numPadBg, justifyContent: 'center', alignItems: 'center' },
