@@ -110,11 +110,13 @@ export default function WalletTab() {
   }, [wallet?.address, user?.email]);
 
   const handleLogout = async () => {
-    // Clear local session first, then navigate regardless of Crossmint logout result
-    try { await SecureStore.deleteItemAsync('958_user_session'); } catch {}
-    // Fire-and-forget logout — don't await, navigate immediately
-    try { logout(); } catch {}
+    // Navigate FIRST — ensures user sees Get Started immediately
     router.replace('/');
+    // Cleanup in background
+    setTimeout(async () => {
+      try { await SecureStore.deleteItemAsync('958_user_session'); } catch {}
+      try { logout(); } catch {}
+    }, 100);
   };
 
   const copyWalletAddress = async () => {
