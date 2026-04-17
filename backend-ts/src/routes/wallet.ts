@@ -118,9 +118,9 @@ router.get('/balance/:walletAddress', async (req: Request, res: Response) => {
     // Return cached balance immediately
     const cachedBal = wallet.cachedBalance || '0';
 
-    // Background sync if cache is older than 60s
+    // Background sync if cache is older than 10s (more aggressive sync)
     const staleMs = Date.now() - (wallet.balanceUpdatedAt?.getTime() || 0);
-    if (staleMs > 60000) {
+    if (staleMs > 10000) {
       // Fire and forget — don't await
       syncBalanceFromCrossmint(walletAddress).catch(() => {});
     }
@@ -167,7 +167,7 @@ async function syncBalanceFromCrossmint(walletAddress: string): Promise<string> 
   return usdBalance;
 }
 
-// Record a transaction + update cached balance
+// Record a transaction + sync real balance from Crossmint
 router.post('/tx', async (req: Request, res: Response) => {
   try {
     const { email, type, amount, description, recipientAddress, txHash, status } = req.body;
@@ -186,17 +186,24 @@ router.post('/tx', async (req: Request, res: Response) => {
     });
     await tx.save();
 
-    // Update cached balance immediately
+    // Sync real balance from Crossmint after a short delay (blockchain confirmation)
     const wallet = await Wallet.findOne({ userId: user._id });
-    if (wallet) {
+    if (wallet?.walletAddress) {
+      // Immediate optimistic update for instant UI feedback
       const currentBal = parseFloat(wallet.cachedBalance || '0');
-      let newBal = currentBal;
-      if (type === 'add_money') newBal = currentBal + parseFloat(amount);
-      else if (type === 'transfer_out') newBal = Math.max(0, currentBal - parseFloat(amount));
+      let optimistic = currentBal;
+      if (type === 'add_money') optimistic = currentBal + parseFloat(amount);
+      else if (type === 'transfer_out') optimistic = Math.max(0, currentBal - parseFloat(amount));
       await Wallet.findOneAndUpdate(
         { userId: user._id },
-        { cachedBalance: newBal.toString(), balanceUpdatedAt: new Date() }
+        { cachedBalance: optimistic.toString(), balanceUpdatedAt: new Date() }
       );
+
+      // Then sync real balance from Crossmint after 3s delay
+      setTimeout(async () => {
+        try { await syncBalanceFromCrossmint(wallet.walletAddress); }
+        catch (e) { console.error('Background sync error:', e); }
+      }, 3000);
     }
 
     res.json({ success: true, transaction: tx });
