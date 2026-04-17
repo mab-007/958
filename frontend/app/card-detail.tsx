@@ -9,7 +9,6 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 
 const C = {
   bg: '#0A0A0A', card: '#141414', border: 'rgba(255,255,255,0.08)',
@@ -65,22 +64,6 @@ export default function CardDetailScreen() {
                 </View>
               </View>
             </View>
-          </View>
-
-          {/* Diagonal golden light striking through 958 */}
-          {/* Outer glow */}
-          <View style={s.glowOuter} pointerEvents="none" />
-          {/* Mid glow */}
-          <View style={s.glowMid} pointerEvents="none" />
-          {/* Bright center dot */}
-          <View style={s.glowHot} pointerEvents="none" />
-          {/* Diagonal beam */}
-          <View style={s.beamWrap} pointerEvents="none">
-            <LinearGradient
-              colors={['transparent', 'rgba(232,213,163,0.05)', 'rgba(255,248,200,0.5)', 'rgba(255,248,200,0.5)', 'rgba(232,213,163,0.05)', 'transparent']}
-              locations={[0, 0.2, 0.45, 0.55, 0.8, 1]}
-              style={{ flex: 1 }}
-            />
           </View>
 
           {/* Card number (middle area) */}
@@ -183,25 +166,7 @@ const s = StyleSheet.create({
   // Top row
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   brandWrap: { flexDirection: 'row', alignItems: 'center' },
-  brandText: { fontSize: 36, fontWeight: '700', color: C.silver, letterSpacing: 2 },
-  // Light effect - direct children of cardVisual
-  glowOuter: {
-    position: 'absolute', left: 18, top: 12, width: 76, height: 76, borderRadius: 38,
-    backgroundColor: 'rgba(232,213,163,0.08)', zIndex: 5,
-  },
-  glowMid: {
-    position: 'absolute', left: 35, top: 27, width: 42, height: 42, borderRadius: 21,
-    backgroundColor: 'rgba(255,240,180,0.15)', zIndex: 5,
-  },
-  glowHot: {
-    position: 'absolute', left: 50, top: 42, width: 10, height: 10, borderRadius: 5,
-    backgroundColor: '#FFFBE8', zIndex: 6,
-  },
-  beamWrap: {
-    position: 'absolute', left: 40, top: -15, width: 6, height: 170,
-    transform: [{ rotate: '-35deg' }], zIndex: 5, overflow: 'hidden' as any,
-    borderRadius: 3,
-  },
+  brandText: { fontSize: 36, fontWeight: '700', color: C.accent, letterSpacing: 2 },
   // Chip
   chipWrap: { marginTop: 4 },
   chipOuter: { width: 40, height: 32, borderRadius: 6, backgroundColor: '#D4D4D4', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#B0B0B0' },
