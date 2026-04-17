@@ -110,7 +110,10 @@ export default function AuthScreen() {
           setBiometricType('Biometric');
         }
         setPhase('biometric');
-        promptBiometric();
+        // Don't auto-prompt — let the screen render first, then prompt after a delay
+        setTimeout(() => {
+          triggerBiometric();
+        }, 500);
       } else {
         // No biometric available — just proceed
         await navigateToHome();
@@ -120,34 +123,31 @@ export default function AuthScreen() {
     }
   };
 
-  const promptBiometric = async () => {
+  const triggerBiometric = async () => {
+    console.log('Triggering biometric auth...');
     try {
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock 958',
-        disableDeviceFallback: true,
+        disableDeviceFallback: false,
         cancelLabel: 'Switch account',
       });
+      console.log('Biometric result:', result);
 
       if (result.success) {
-        // Show loading while fetching balance
         setPhase('biometric_loading');
         await navigateToHome();
+      } else {
+        console.log('Biometric not successful:', result.error);
+        // Stay on biometric screen — user can tap again
       }
     } catch (error) {
       console.error('Biometric error:', error);
-      // Fallback: try with device fallback enabled
-      try {
-        const fallback = await LocalAuthentication.authenticateAsync({
-          promptMessage: 'Unlock 958',
-          disableDeviceFallback: false,
-        });
-        if (fallback.success) {
-          setPhase('biometric_loading');
-          await navigateToHome();
-        }
-      } catch {}
+      // Stay on biometric screen — user can tap retry
     }
   };
+
+  // Keep promptBiometric as alias for the button
+  const promptBiometric = triggerBiometric;
 
   const saveSessionAndProceed = async () => {
     try {
