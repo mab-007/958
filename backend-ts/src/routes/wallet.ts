@@ -207,6 +207,33 @@ router.post('/tx', async (req: Request, res: Response) => {
     }
 
     res.json({ success: true, transaction: tx });
+
+    // If transfer_out: also record incoming tx for recipient + sync their balance
+    if (type === 'transfer_out' && recipientAddress) {
+      setTimeout(async () => {
+        try {
+          const recipientWallet = await Wallet.findOne({ walletAddress: recipientAddress });
+          if (recipientWallet) {
+            // Record incoming transaction for recipient
+            const incomingTx = new Transaction({
+              userId: recipientWallet.userId,
+              email: recipientWallet.email,
+              type: 'transfer_in',
+              amount: parseFloat(amount),
+              currency: 'USD',
+              description: `Received $${parseFloat(amount).toFixed(2)} from ${wallet?.walletAddress?.slice(0,6)}...${wallet?.walletAddress?.slice(-4) || ''}`,
+              recipientAddress: wallet?.walletAddress || '',
+              txHash,
+              status: 'completed',
+            });
+            await incomingTx.save();
+
+            // Sync recipient balance from Crossmint
+            await syncBalanceFromCrossmint(recipientAddress);
+          }
+        } catch (e) { console.error('Recipient sync error:', e); }
+      }, 3000);
+    }
   } catch (error) {
     console.error('Error recording tx:', error);
     res.status(500).json({ error: 'Failed to record transaction' });
