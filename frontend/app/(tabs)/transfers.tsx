@@ -113,6 +113,24 @@ export default function TransfersTab() {
         hash: result.hash,
         explorerLink: result.explorerLink,
       });
+
+      // Record transaction in backend
+      try {
+        await fetch(`${API_URL}/api/wallet/tx`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: user?.email,
+            type: 'transfer_out',
+            amount: parseFloat(amount),
+            description: `Sent $${amount} to ${recipientAddress.trim().slice(0, 8)}...`,
+            recipientAddress: recipientAddress.trim(),
+            txHash: result.hash,
+            status: 'completed',
+          }),
+        });
+      } catch {}
+
       console.log('Transfer successful:', result.hash);
     } catch (error: any) {
       console.error('Transfer error:', error);
