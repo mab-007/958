@@ -46,6 +46,7 @@ export default function TransfersTab() {
   const [recipientAddress, setRecipientAddress] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [txResult, setTxResult] = useState<{ hash: string; explorerLink: string } | null>(null);
+  const [usdBalance, setUsdBalance] = useState('0');
 
   // Zigzag animation
   const bounce = useRef(new Animated.Value(0)).current;
@@ -57,6 +58,20 @@ export default function TransfersTab() {
       ])
     ).start();
   }, []);
+
+  // Fetch balance
+  const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
+  useEffect(() => {
+    if (wallet?.address) fetchBalance();
+  }, [wallet?.address]);
+  const fetchBalance = async () => {
+    try {
+      const r = await fetch(`${API_URL}/api/wallet/balance/${wallet?.address}`);
+      const d = await r.json();
+      if (d.success && d.balance) { const b = parseFloat(d.balance); setUsdBalance(isNaN(b)?'0':b.toFixed(2)); }
+    } catch {}
+  };
+  const phpBalance = (parseFloat(usdBalance) * 56.2).toFixed(2);
 
   // Number pad input handler
   const handleNumPress = (key: string) => {
@@ -187,7 +202,7 @@ export default function TransfersTab() {
       {/* Amount Display */}
       <View style={styles.amountSection}>
         <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-          <Ionicons name="flash" size={28} color={COLORS.accent} />
+          <Ionicons name="flash" size={24} color={COLORS.accent} />
         </Animated.View>
         <Text
           style={[
@@ -198,7 +213,16 @@ export default function TransfersTab() {
         >
           ${amount}
         </Text>
-        <Text style={styles.tokenLabel}>USDXM</Text>
+      </View>
+
+      {/* Balance chip */}
+      <View style={styles.balanceChipRow}>
+        <View style={styles.balanceChipActive}>
+          <Text style={styles.balanceChipActiveText}>USD  ${usdBalance}</Text>
+        </View>
+        <View style={styles.balanceChipInactive}>
+          <Text style={styles.balanceChipInactiveText}>PHP  &#8369;{phpBalance}</Text>
+        </View>
       </View>
 
       {/* Suggestion chips */}
@@ -342,7 +366,7 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     paddingHorizontal: 24,
-    marginBottom: 4,
+    marginBottom: 0,
   },
   headerTitle: {
     fontSize: 26,
@@ -353,9 +377,8 @@ const styles = StyleSheet.create({
   amountSection: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 24,
+    paddingVertical: 16,
     paddingHorizontal: 24,
-    minHeight: 140,
   },
   amountText: {
     fontSize: 64,
@@ -369,36 +392,64 @@ const styles = StyleSheet.create({
   amountTextXSmall: {
     fontSize: 36,
   },
+  // Balance chip
+  balanceChipRow: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 24,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    overflow: 'hidden',
+  },
+  balanceChipActive: {
+    backgroundColor: COLORS.text,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 24,
+  },
+  balanceChipActiveText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.bg,
+  },
+  balanceChipInactive: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  balanceChipInactiveText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+  },
   tokenLabel: {
     fontSize: 12,
     color: COLORS.textTertiary,
     letterSpacing: 2,
-    marginTop: 8,
+    marginTop: 4,
   },
-  // Number Pad
+  // Number Pad — clean, no key bg, full width
   numPad: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: 16,
   },
   numRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   numKey: {
-    width: 72,
+    flex: 1,
     height: 56,
-    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.numPadBg,
   },
   numKeyText: {
-    fontSize: 28,
-    fontWeight: '300',
+    fontSize: 30,
+    fontWeight: '400',
     color: COLORS.text,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
   // Actions
   actions: {
