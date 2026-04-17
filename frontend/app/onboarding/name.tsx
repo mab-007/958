@@ -1,18 +1,10 @@
 // app/onboarding/name.tsx
-// Name Input Screen (First name, Last name, Referral code)
+// Name entry — minimalist bottom-line inputs, center-aligned
 
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-  ScrollView,
-  Alert,
+  View, Text, StyleSheet, TextInput, TouchableOpacity,
+  ActivityIndicator, Platform, KeyboardAvoidingView, ScrollView, Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -20,14 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCrossmintAuth } from '@crossmint/client-sdk-react-native-ui';
 
 const COLORS = {
-  bg: '#0A0A0A',
-  card: '#141414',
-  border: 'rgba(255,255,255,0.1)',
-  text: '#FFFFFF',
-  textSecondary: '#888888',
-  accent: '#E8D5A3',
+  bg: '#0A0A0A', card: '#141414', border: 'rgba(255,255,255,0.1)',
+  text: '#FFFFFF', textSecondary: '#888888', accent: '#E8D5A3',
 };
-
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
 export default function NameScreen() {
@@ -37,206 +24,85 @@ export default function NameScreen() {
   const [referralCode, setReferralCode] = useState('');
   const [isPending, setIsPending] = useState(false);
 
-  const handleContinue = async () => {
-    if (!firstName.trim() || !lastName.trim()) {
-      Alert.alert('Error', 'Please enter your first and last name');
-      return;
-    }
+  const canContinue = firstName.trim().length >= 2 && lastName.trim().length >= 2;
 
+  const handleContinue = async () => {
+    if (!canContinue) return;
     setIsPending(true);
     try {
-      const response = await fetch(`${API_URL}/api/users/details`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: user?.email,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          referralCode: referralCode.trim() || undefined,
-        }),
+      const res = await fetch(`${API_URL}/api/users/details`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user?.email, firstName: firstName.trim(), lastName: lastName.trim(), referralCode: referralCode.trim() }),
       });
-
-      const data = await response.json();
-      if (data.success) {
-        router.push('/onboarding/passport');
-      } else {
-        Alert.alert('Error', data.error || 'Failed to save details');
-      }
-    } catch (error) {
-      console.error('Error saving details:', error);
-      Alert.alert('Error', 'Failed to save details');
-    } finally {
-      setIsPending(false);
-    }
+      const data = await res.json();
+      if (data.success) router.push('/onboarding/passport');
+      else Alert.alert('Error', data.error || 'Failed to save');
+    } catch { Alert.alert('Error', 'Connection failed'); }
+    finally { setIsPending(false); }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <View style={s.container}>
       <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':'height'}>
         {/* Header */}
-        <View style={styles.headerRow}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <View style={s.headerRow}>
+          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
             <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
-          <Text style={styles.title}>What's your name?</Text>
+          <Text style={s.headerTitle}>Your name</Text>
         </View>
 
-        <Text style={styles.subtitle}>Enter your name as it appears on your ID</Text>
+        <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+          <View style={s.centerArea}>
+            <Text style={s.subtitle}>Enter your name as it appears on your ID</Text>
 
-        {/* Name Inputs */}
-        <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>First Name</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter first name"
-            placeholderTextColor={COLORS.textSecondary}
-            value={firstName}
-            onChangeText={setFirstName}
-            autoCapitalize="words"
-            autoFocus
-          />
+            <View style={s.inputGroup}>
+              <Text style={s.label}>FIRST NAME</Text>
+              <TextInput style={s.input} placeholder="First name" placeholderTextColor={COLORS.textSecondary}
+                value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoFocus />
+            </View>
+
+            <View style={s.inputGroup}>
+              <Text style={s.label}>LAST NAME</Text>
+              <TextInput style={s.input} placeholder="Last name" placeholderTextColor={COLORS.textSecondary}
+                value={lastName} onChangeText={setLastName} autoCapitalize="words" />
+            </View>
+
+            <View style={s.inputGroup}>
+              <Text style={s.label}>REFERRAL CODE (OPTIONAL)</Text>
+              <TextInput style={s.input} placeholder="Enter code" placeholderTextColor={COLORS.textSecondary}
+                value={referralCode} onChangeText={setReferralCode} autoCapitalize="characters" />
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={s.bottomBar}>
+          <TouchableOpacity style={[s.continueBtn, !canContinue && s.continueBtnOff]}
+            onPress={handleContinue} disabled={isPending || !canContinue} activeOpacity={0.8}>
+            {isPending ? <ActivityIndicator color={COLORS.bg} size="small" /> : (
+              <><Text style={s.continueText}>Continue</Text><Ionicons name="arrow-forward" size={20} color={COLORS.bg} /></>
+            )}
+          </TouchableOpacity>
         </View>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>Last Name</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter last name"
-            placeholderTextColor={COLORS.textSecondary}
-            value={lastName}
-            onChangeText={setLastName}
-            autoCapitalize="words"
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>Referral Code (Optional)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter referral code"
-            placeholderTextColor={COLORS.textSecondary}
-            value={referralCode}
-            onChangeText={setReferralCode}
-            autoCapitalize="characters"
-          />
-        </View>
-
-        {/* Continue Button */}
-        <TouchableOpacity
-          style={styles.continueButton}
-          onPress={handleContinue}
-          disabled={isPending}
-          activeOpacity={0.8}
-        >
-          {isPending ? (
-            <ActivityIndicator color={COLORS.bg} size="small" />
-          ) : (
-            <>
-              <Text style={styles.continueText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={20} color={COLORS.bg} />
-            </>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
-    paddingBottom: 40,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
-  },
-  progressContainer: {
-    marginBottom: 40,
-  },
-  progressBar: {
-    height: 4,
-    backgroundColor: COLORS.card,
-    borderRadius: 2,
-    marginBottom: 8,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: COLORS.accent,
-    borderRadius: 2,
-  },
-  progressText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  header: {
-    marginBottom: 32,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '300',
-    color: COLORS.text,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    lineHeight: 24,
-  },
-  inputContainer: {
-    marginBottom: 24,
-  },
-  inputLabel: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    color: COLORS.text,
-  },
-  continueButton: {
-    backgroundColor: COLORS.text,
-    paddingVertical: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 'auto',
-    gap: 8,
-  },
-  continueText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.bg,
-  },
+const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }), paddingBottom: 8 },
+  backBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'flex-start' },
+  headerTitle: { fontSize: 22, fontWeight: '600', color: COLORS.text },
+  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 32 },
+  centerArea: { alignItems: 'center' },
+  subtitle: { fontSize: 15, color: COLORS.textSecondary, marginBottom: 40, textAlign: 'center' },
+  inputGroup: { width: '100%', marginBottom: 28 },
+  label: { fontSize: 11, color: COLORS.textSecondary, letterSpacing: 1.5, marginBottom: 8 },
+  input: { fontSize: 18, color: COLORS.text, borderBottomWidth: 1, borderBottomColor: COLORS.textSecondary, paddingBottom: 12, paddingHorizontal: 4 },
+  bottomBar: { paddingHorizontal: 24, paddingBottom: Platform.select({ ios: 40, android: 24, default: 24 }) },
+  continueBtn: { backgroundColor: COLORS.text, paddingVertical: 16, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  continueBtnOff: { opacity: 0.35 },
+  continueText: { fontSize: 16, fontWeight: '600', color: COLORS.bg },
 });

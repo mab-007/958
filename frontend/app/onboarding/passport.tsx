@@ -147,20 +147,21 @@ export default function PassportScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
+
+      {/* Header outside ScrollView */}
+      <View style={styles.headerRow}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+        </TouchableOpacity>
+        <Text style={styles.title}>Upload passport</Text>
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Upload your passport</Text>
-        </View>
-
         <Text style={styles.subtitle}>
-          Take clear photos of your passport's front and back pages
+          Take clear photos of front and back pages
         </Text>
 
         {/* Front Page Upload */}
@@ -246,11 +247,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
-    paddingBottom: 40,
+    paddingBottom: 8,
   },
   backButton: {
     width: 44,
@@ -258,11 +261,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 16,
   },
   progressContainer: {
     marginBottom: 40,
