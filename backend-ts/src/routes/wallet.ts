@@ -41,8 +41,12 @@ router.post('/save', async (req: Request, res: Response) => {
         walletAddress: wallet.walletAddress,
         chain: wallet.chain,
         walletType: wallet.walletType,
+        cachedBalance: wallet.cachedBalance || '0',
       },
     });
+
+    // Background: sync balance from Crossmint on first save
+    syncBalanceFromCrossmint(walletAddress).catch(() => {});
   } catch (error) {
     console.error('Error saving wallet:', error);
     res.status(500).json({ error: 'Failed to save wallet' });
