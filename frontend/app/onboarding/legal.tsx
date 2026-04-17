@@ -55,41 +55,36 @@ export default function LegalScreen() {
 
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.centerArea}>
-          {/* Logo */}
-          <View style={s.logoWrap}>
-            <Text style={s.logo}>958</Text>
-          </View>
-
-          <Text style={s.subtitle}>Please review and accept to continue</Text>
-
-          {/* Terms checkbox */}
-          <TouchableOpacity style={[s.checkRow, acceptedTerms && s.checkRowActive]}
-            onPress={() => setAcceptedTerms(!acceptedTerms)} activeOpacity={0.7}>
-            <View style={[s.checkBox, acceptedTerms && s.checkBoxActive]}>
-              {acceptedTerms && <Ionicons name="checkmark" size={14} color={COLORS.bg} />}
-            </View>
-            <Text style={s.checkText}>
-              I agree to the{' '}
-              <Text style={s.link} onPress={() => Linking.openURL('https://crossmint.com/terms')}>Terms of Service</Text>
-            </Text>
-          </TouchableOpacity>
-
-          {/* Privacy checkbox */}
-          <TouchableOpacity style={[s.checkRow, acceptedPrivacy && s.checkRowActive]}
-            onPress={() => setAcceptedPrivacy(!acceptedPrivacy)} activeOpacity={0.7}>
-            <View style={[s.checkBox, acceptedPrivacy && s.checkBoxActive]}>
-              {acceptedPrivacy && <Ionicons name="checkmark" size={14} color={COLORS.bg} />}
-            </View>
-            <Text style={s.checkText}>
-              I agree to the{' '}
-              <Text style={s.link} onPress={() => Linking.openURL('https://crossmint.com/privacy')}>Privacy Policy</Text>
-            </Text>
-          </TouchableOpacity>
+          <Text style={s.disclaimer}>
+            By continuing, you agree to 958's Terms of Service and acknowledge that you have read our Privacy Policy. Your data is encrypted and securely stored. We comply with all applicable financial regulations.
+          </Text>
         </View>
       </ScrollView>
 
-      {/* Continue pinned to bottom */}
+      {/* Checkboxes + Continue pinned to bottom */}
       <View style={s.bottomBar}>
+        <TouchableOpacity style={[s.checkRow, acceptedTerms && s.checkRowActive]}
+          onPress={() => setAcceptedTerms(!acceptedTerms)} activeOpacity={0.7}>
+          <View style={[s.checkBox, acceptedTerms && s.checkBoxActive]}>
+            {acceptedTerms && <Ionicons name="checkmark" size={14} color={COLORS.bg} />}
+          </View>
+          <Text style={s.checkText}>
+            I agree to the{' '}
+            <Text style={s.link} onPress={() => Linking.openURL('https://crossmint.com/terms')}>Terms of Service</Text>
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[s.checkRow, acceptedPrivacy && s.checkRowActive]}
+          onPress={() => setAcceptedPrivacy(!acceptedPrivacy)} activeOpacity={0.7}>
+          <View style={[s.checkBox, acceptedPrivacy && s.checkBoxActive]}>
+            {acceptedPrivacy && <Ionicons name="checkmark" size={14} color={COLORS.bg} />}
+          </View>
+          <Text style={s.checkText}>
+            I agree to the{' '}
+            <Text style={s.link} onPress={() => Linking.openURL('https://crossmint.com/privacy')}>Privacy Policy</Text>
+          </Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={[s.continueBtn, !canContinue && s.continueBtnOff]}
           onPress={handleContinue} disabled={isPending || !canContinue} activeOpacity={0.8}>
           {isPending ? <ActivityIndicator color={COLORS.bg} size="small" /> : (
@@ -108,9 +103,8 @@ const s = StyleSheet.create({
   headerTitle: { fontSize: 22, fontWeight: '600', color: COLORS.text },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 32 },
   centerArea: { alignItems: 'center' },
-  logoWrap: { width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.card, justifyContent: 'center', alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: COLORS.border },
-  logo: { fontSize: 24, fontWeight: '200', color: COLORS.text, letterSpacing: 2 },
-  subtitle: { fontSize: 15, color: COLORS.textSecondary, marginBottom: 32, textAlign: 'center' },
+  disclaimer: { fontSize: 15, color: COLORS.textSecondary, lineHeight: 24, textAlign: 'center' },
+  bottomBar: { paddingHorizontal: 24, paddingBottom: Platform.select({ ios: 40, android: 24, default: 24 }) },
   checkRow: { flexDirection: 'row', alignItems: 'center', width: '100%', backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 12, gap: 14, borderWidth: 1, borderColor: COLORS.border },
   checkRowActive: { borderColor: COLORS.accent, backgroundColor: COLORS.selected },
   checkBox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: COLORS.textSecondary, justifyContent: 'center', alignItems: 'center' },
