@@ -110,11 +110,11 @@ export default function WalletTab() {
   }, [wallet?.address, user?.email]);
 
   const handleLogout = async () => {
-    try {
-      await SecureStore.deleteItemAsync('958_user_session');
-      await logout();
-      router.replace('/');
-    } catch { router.replace('/'); }
+    // Clear local session first, then navigate regardless of Crossmint logout result
+    try { await SecureStore.deleteItemAsync('958_user_session'); } catch {}
+    // Fire-and-forget logout — don't await, navigate immediately
+    try { logout(); } catch {}
+    router.replace('/');
   };
 
   const copyWalletAddress = async () => {
@@ -183,28 +183,17 @@ export default function WalletTab() {
             </View>
           </View>
 
-          {/* Conditional: yield hint when 0, interest when > 0 */}
-          {balNum > 0 ? (
-            <View style={styles.interestPill}>
-              <Text style={styles.interestText}>+ $12.45 Interest this month</Text>
-            </View>
-          ) : (
-            <View style={styles.yieldPill}>
-              <Ionicons name="trending-up" size={14} color={COLORS.accent} />
-              <Text style={styles.yieldText}>Earn yield up to 5% APY</Text>
-            </View>
-          )}
-
-          <View style={styles.ctaRow}>
-            <TouchableOpacity style={styles.addMoneyBtn} onPress={() => router.push('/add-money')} activeOpacity={0.8}>
-              <Ionicons name="add" size={18} color={COLORS.bg} />
-              <Text style={styles.addMoneyBtnText}>Add money</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.exchangeBtn} onPress={() => Alert.alert('Coming Soon', 'Exchange feature under development.')} activeOpacity={0.8}>
-              <Ionicons name="swap-horizontal" size={18} color={COLORS.text} />
-              <Text style={styles.exchangeBtnText}>Exchange</Text>
-            </TouchableOpacity>
+          {/* Only yield text — no interest earned */}
+          <View style={styles.yieldPill}>
+            <Ionicons name="trending-up" size={14} color={COLORS.success} />
+            <Text style={styles.yieldText}>Earn yield up to 5% on your wallet balance</Text>
           </View>
+
+          {/* Single Add Money CTA */}
+          <TouchableOpacity style={styles.addMoneyBtn} onPress={() => router.push('/add-money')} activeOpacity={0.8}>
+            <Ionicons name="add" size={18} color={COLORS.bg} />
+            <Text style={styles.addMoneyBtnText}>Add money</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Details */}
@@ -271,15 +260,10 @@ const styles = StyleSheet.create({
   balLabel: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 6 },
   balAmount: { fontSize: 24, fontWeight: '700', color: COLORS.text, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) },
   balDivider: { width: 1, height: 50, backgroundColor: COLORS.borderLight, marginHorizontal: 2 },
-  interestPill: { backgroundColor: COLORS.successDim, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, marginBottom: 20 },
-  interestText: { fontSize: 13, color: COLORS.success, fontWeight: '600' },
-  yieldPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, backgroundColor: COLORS.accentDim, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, marginBottom: 20 },
-  yieldText: { fontSize: 13, color: COLORS.accent, fontWeight: '600' },
-  ctaRow: { flexDirection: 'row', gap: 12 },
-  addMoneyBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: COLORS.text, paddingVertical: 14, borderRadius: 28 },
-  addMoneyBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.bg },
-  exchangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: COLORS.borderLight, paddingVertical: 14, borderRadius: 28 },
-  exchangeBtnText: { fontSize: 15, fontWeight: '500', color: COLORS.text },
+  yieldPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, backgroundColor: COLORS.successDim, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, marginBottom: 20 },
+  yieldText: { fontSize: 13, color: COLORS.success, fontWeight: '500' },
+  addMoneyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: COLORS.text, paddingVertical: 16, borderRadius: 28 },
+  addMoneyBtnText: { fontSize: 16, fontWeight: '700', color: COLORS.bg },
   sectionLabel: { fontSize: 12, color: COLORS.textTertiary, letterSpacing: 1.5, marginBottom: 16 },
   detailRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 10, gap: 14 },
   detailIconWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },

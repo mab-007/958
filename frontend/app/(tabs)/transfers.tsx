@@ -167,6 +167,11 @@ export default function TransfersTab() {
     <View style={styles.container}>
       <StatusBar style="light" />
 
+      {/* Title */}
+      <View style={styles.titleRow}>
+        <Text style={styles.screenTitle}>Send Money</Text>
+      </View>
+
       {/* Amount Display */}
       <View style={styles.amountSection}>
         <Text
@@ -214,16 +219,6 @@ export default function TransfersTab() {
 
       {/* Action Buttons */}
       <View style={styles.actions}>
-        {/* Pool + Request row */}
-        <View style={styles.secondaryRow}>
-          <TouchableOpacity style={styles.secondaryButton} onPress={handlePool} activeOpacity={0.7}>
-            <Text style={styles.secondaryButtonText}>Pool</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton} onPress={handleRequest} activeOpacity={0.7}>
-            <Text style={styles.secondaryButtonText}>Request</Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Pay Button */}
         <TouchableOpacity
           style={[
@@ -329,6 +324,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
+  },
+  titleRow: {
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  screenTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
   },
   // Amount Display
   amountSection: {

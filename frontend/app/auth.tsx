@@ -220,13 +220,9 @@ export default function AuthScreen() {
   };
 
   const handleLogoutAndLogin = async () => {
-    try {
-      await SecureStore.deleteItemAsync(SESSION_KEY);
-      await logout();
-      setPhase('login');
-    } catch {
-      setPhase('login');
-    }
+    try { await SecureStore.deleteItemAsync(SESSION_KEY); } catch {}
+    try { logout(); } catch {}
+    setPhase('login');
   };
 
   // ===== RENDER PHASES =====
