@@ -90,7 +90,6 @@ export default function LegalScreen() {
         <Text style={styles.subtitle}>
           Please review and accept our terms to continue
         </Text>
-        </View>
 
         {/* Crossmint Logo */}
         <View style={styles.logoContainer}>
