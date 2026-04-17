@@ -47,17 +47,26 @@ export default function TransfersTab() {
   const [txResult, setTxResult] = useState<{ hash: string; explorerLink: string } | null>(null);
   const [usdBalance, setUsdBalance] = useState('0');
   const [currency, setCurrency] = useState<'USD'|'PHP'>('USD');
+  const [recentRecipients, setRecentRecipients] = useState<{address:string;lastAmount:number}[]>([]);
 
   // Fetch balance
   const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
   useEffect(() => {
     if (wallet?.address) fetchBalance();
-  }, [wallet?.address]);
+    if (user?.email) fetchRecipients();
+  }, [wallet?.address, user?.email]);
   const fetchBalance = async () => {
     try {
       const r = await fetch(`${API_URL}/api/wallet/balance/${wallet?.address}`);
       const d = await r.json();
       if (d.success && d.balance) { const b = parseFloat(d.balance); setUsdBalance(isNaN(b)?'0':b.toFixed(2)); }
+    } catch {}
+  };
+  const fetchRecipients = async () => {
+    try {
+      const r = await fetch(`${API_URL}/api/wallet/tx/recipients/${encodeURIComponent(user?.email||'')}`);
+      const d = await r.json();
+      if (d.success) setRecentRecipients(d.recipients || []);
     } catch {}
   };
   const phpBalance = (parseFloat(usdBalance) * 56.2).toFixed(2);
@@ -314,6 +323,26 @@ export default function TransfersTab() {
                   multiline={false}
                 />
 
+                {/* Recent Recipients */}
+                {recentRecipients.length > 0 && !recipientAddress.trim() && (
+                  <View style={styles.recentSection}>
+                    <Text style={styles.recentLabel}>RECENT</Text>
+                    {recentRecipients.map((r, i) => (
+                      <TouchableOpacity key={i} style={styles.recentRow}
+                        onPress={() => setRecipientAddress(r.address)} activeOpacity={0.7}>
+                        <View style={styles.recentIcon}>
+                          <Ionicons name="time-outline" size={16} color={COLORS.textSecondary} />
+                        </View>
+                        <View style={{flex:1}}>
+                          <Text style={styles.recentAddr}>{r.address.slice(0,6)}...{r.address.slice(-4)}</Text>
+                          <Text style={styles.recentAmt}>Last sent ${r.lastAmount}</Text>
+                        </View>
+                        <Ionicons name="arrow-forward" size={16} color={COLORS.textTertiary} />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+
                 <View style={styles.modalInfo}>
                   <Ionicons name="information-circle-outline" size={16} color={COLORS.textSecondary} />
                   <Text style={styles.modalInfoText}>
@@ -533,6 +562,44 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
     marginBottom: 16,
+  },
+  // Recent recipients
+  recentSection: {
+    marginBottom: 16,
+  },
+  recentLabel: {
+    fontSize: 11,
+    color: COLORS.textTertiary,
+    letterSpacing: 1.5,
+    marginBottom: 10,
+  },
+  recentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.bg,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+    gap: 12,
+  },
+  recentIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  recentAddr: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  recentAmt: {
+    fontSize: 12,
+    color: COLORS.textTertiary,
+    marginTop: 2,
   },
   modalInfo: {
     flexDirection: 'row',

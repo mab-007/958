@@ -152,19 +152,13 @@ export default function SelfieScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '100%' }]} />
-          </View>
-          <Text style={styles.progressText}>Step 6 of 6</Text>
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Take a selfie</Text>
         </View>
 
-        <Text style={styles.title}>Take a selfie</Text>
         <Text style={styles.subtitle}>
           Position your face within the circle
         </Text>
@@ -252,34 +246,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
+  },
   backButton: {
     width: 44,
     height: 44,
     justifyContent: 'center',
     alignItems: 'flex-start',
-    marginBottom: 16,
-  },
-  progressContainer: {
-    marginBottom: 24,
-  },
-  progressBar: {
-    height: 4,
-    backgroundColor: COLORS.card,
-    borderRadius: 2,
-    marginBottom: 8,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: COLORS.accent,
-    borderRadius: 2,
-  },
-  progressText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '300',
+    fontSize: 22,
+    fontWeight: '600',
     color: COLORS.text,
     marginBottom: 8,
   },

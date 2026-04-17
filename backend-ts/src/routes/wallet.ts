@@ -222,4 +222,37 @@ router.get('/tx/:email', async (req: Request, res: Response) => {
   }
 });
 
+// Get recent recipient addresses from transactions
+router.get('/tx/recipients/:email', async (req: Request, res: Response) => {
+  try {
+    const user = await User.findOne({ email: req.params.email });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const txs = await Transaction.find({
+      userId: user._id,
+      type: 'transfer_out',
+      recipientAddress: { $exists: true, $ne: '' },
+    }).sort({ createdAt: -1 }).limit(20);
+
+    // Dedupe addresses
+    const seen = new Set<string>();
+    const recipients = txs
+      .filter(tx => {
+        if (!tx.recipientAddress || seen.has(tx.recipientAddress)) return false;
+        seen.add(tx.recipientAddress);
+        return true;
+      })
+      .map(tx => ({
+        address: tx.recipientAddress,
+        lastSent: tx.createdAt,
+        lastAmount: tx.amount,
+      }));
+
+    res.json({ success: true, recipients });
+  } catch (error) {
+    console.error('Error getting recipients:', error);
+    res.json({ success: true, recipients: [] });
+  }
+});
+
 export default router;
