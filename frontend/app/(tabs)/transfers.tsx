@@ -2,7 +2,7 @@
 // 958 Neo Bank - Transfer Screen (Cash App-inspired)
 // Uses Crossmint wallet.send() for token transfers
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,7 +15,6 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Linking,
-  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-ui';
@@ -47,17 +46,7 @@ export default function TransfersTab() {
   const [isSending, setIsSending] = useState(false);
   const [txResult, setTxResult] = useState<{ hash: string; explorerLink: string } | null>(null);
   const [usdBalance, setUsdBalance] = useState('0');
-
-  // Zigzag animation
-  const bounce = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(bounce, { toValue: -6, duration: 600, useNativeDriver: true }),
-        Animated.timing(bounce, { toValue: 6, duration: 600, useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
+  const [currency, setCurrency] = useState<'USD'|'PHP'>('USD');
 
   // Fetch balance
   const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
@@ -72,6 +61,7 @@ export default function TransfersTab() {
     } catch {}
   };
   const phpBalance = (parseFloat(usdBalance) * 56.2).toFixed(2);
+  const currencySymbol = currency === 'USD' ? '$' : '₱';
 
   // Number pad input handler
   const handleNumPress = (key: string) => {
@@ -201,9 +191,6 @@ export default function TransfersTab() {
 
       {/* Amount Display */}
       <View style={styles.amountSection}>
-        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-          <Ionicons name="flash" size={24} color={COLORS.accent} />
-        </Animated.View>
         <Text
           style={[
             styles.amountText,
@@ -211,18 +198,18 @@ export default function TransfersTab() {
             amount.length > 9 && styles.amountTextXSmall,
           ]}
         >
-          ${amount}
+          {currencySymbol}{amount}
         </Text>
       </View>
 
-      {/* Balance chip */}
+      {/* Balance chip — tappable to switch currency */}
       <View style={styles.balanceChipRow}>
-        <View style={styles.balanceChipActive}>
-          <Text style={styles.balanceChipActiveText}>USD  ${usdBalance}</Text>
-        </View>
-        <View style={styles.balanceChipInactive}>
-          <Text style={styles.balanceChipInactiveText}>PHP  &#8369;{phpBalance}</Text>
-        </View>
+        <TouchableOpacity style={[styles.balanceChipBase, currency === 'USD' && styles.balanceChipActive]} onPress={() => setCurrency('USD')}>
+          <Text style={[styles.balanceChipText, currency === 'USD' && styles.balanceChipActiveText]}>USD  ${usdBalance}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.balanceChipBase, currency === 'PHP' && styles.balanceChipActive]} onPress={() => setCurrency('PHP')}>
+          <Text style={[styles.balanceChipText, currency === 'PHP' && styles.balanceChipActiveText]}>PHP  &#8369;{phpBalance}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Suggestion chips */}
@@ -403,25 +390,22 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderLight,
     overflow: 'hidden',
   },
-  balanceChipActive: {
-    backgroundColor: COLORS.text,
+  balanceChipBase: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 24,
   },
-  balanceChipActiveText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.bg,
+  balanceChipActive: {
+    backgroundColor: COLORS.text,
   },
-  balanceChipInactive: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  balanceChipInactiveText: {
+  balanceChipText: {
     fontSize: 13,
     fontWeight: '500',
     color: COLORS.textSecondary,
+  },
+  balanceChipActiveText: {
+    color: COLORS.bg,
+    fontWeight: '600',
   },
   tokenLabel: {
     fontSize: 12,
@@ -454,6 +438,7 @@ const styles = StyleSheet.create({
   // Actions
   actions: {
     paddingHorizontal: 24,
+    paddingTop: 4,
     paddingBottom: Platform.select({ ios: 16, android: 16, default: 16 }),
   },
   secondaryRow: {

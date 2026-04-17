@@ -151,7 +151,7 @@ export default function AddMoneyScreen() {
       {/* Amount */}
       <View style={styles.amountSection}>
         <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-          <Ionicons name="flash" size={28} color={COLORS.accent} />
+          <Ionicons name="arrow-up-circle" size={28} color={COLORS.accent} />
         </Animated.View>
         <Text style={styles.amountText}>${amount}</Text>
         <Text style={styles.amountHint}>Max $100 per transaction</Text>
