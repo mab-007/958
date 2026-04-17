@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 const { width, height } = Dimensions.get('screen');
 
 // Reference image URL
-const BACKGROUND_IMAGE = 'https://customer-assets.emergentagent.com/job_stablecoin-bank-1/artifacts/ia8i62nw_image.png';
+const BACKGROUND_IMAGE = 'https://customer-assets.emergentagent.com/job_stablecoin-bank-1/artifacts/f77ff7em_image.png';
 
 // All text lines to type (main tagline + bolt-inspired lines)
 const TYPING_LINES = [
