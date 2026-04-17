@@ -39,7 +39,7 @@ const COLORS = {
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 const SESSION_KEY = '958_user_session';
 
-type AuthPhase = 'loading' | 'biometric' | 'login' | 'otp';
+type AuthPhase = 'loading' | 'biometric' | 'biometric_loading' | 'login' | 'otp';
 
 export default function AuthScreen() {
   const { crossmintAuth, createAuthSession, status, user, logout } = useCrossmintAuth();
@@ -124,15 +124,28 @@ export default function AuthScreen() {
     try {
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock 958',
-        disableDeviceFallback: false,
+        disableDeviceFallback: true,
         cancelLabel: 'Switch account',
       });
 
       if (result.success) {
+        // Show loading while fetching balance
+        setPhase('biometric_loading');
         await navigateToHome();
       }
     } catch (error) {
       console.error('Biometric error:', error);
+      // Fallback: try with device fallback enabled
+      try {
+        const fallback = await LocalAuthentication.authenticateAsync({
+          promptMessage: 'Unlock 958',
+          disableDeviceFallback: false,
+        });
+        if (fallback.success) {
+          setPhase('biometric_loading');
+          await navigateToHome();
+        }
+      } catch {}
     }
   };
 
@@ -226,6 +239,18 @@ export default function AuthScreen() {
         <Text style={styles.loadingLogo}>958</Text>
         <ActivityIndicator size="large" color={COLORS.accent} />
         <Text style={styles.loadingText}>Checking session...</Text>
+      </View>
+    );
+  }
+
+  // Phase: Biometric loading (after Face ID success, fetching data)
+  if (phase === 'biometric_loading') {
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar style="light" />
+        <Text style={styles.loadingLogo}>958</Text>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+        <Text style={styles.loadingText}>Loading your wallet...</Text>
       </View>
     );
   }

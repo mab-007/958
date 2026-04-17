@@ -20,6 +20,7 @@ import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as SecureStore from 'expo-secure-store';
 
 const COLORS = {
   bg: '#0A0A0A', card: '#141414', border: 'rgba(255,255,255,0.08)',
@@ -109,7 +110,11 @@ export default function WalletTab() {
   }, [wallet?.address, user?.email]);
 
   const handleLogout = async () => {
-    try { await logout(); router.replace('/'); } catch {}
+    try {
+      await SecureStore.deleteItemAsync('958_user_session');
+      await logout();
+      router.replace('/');
+    } catch { router.replace('/'); }
   };
 
   const copyWalletAddress = async () => {
@@ -212,14 +217,14 @@ export default function WalletTab() {
           </View>
           <Ionicons name="copy-outline" size={18} color={COLORS.textTertiary} />
         </TouchableOpacity>
-        <View style={styles.detailRow}>
+        <TouchableOpacity style={styles.detailRow} onPress={() => router.push('/card-detail')} activeOpacity={0.7}>
           <View style={styles.detailIconWrap}><Ionicons name="card-outline" size={20} color={COLORS.textSecondary} /></View>
           <View style={styles.detailInfo}>
             <Text style={styles.detailTitle}>Card</Text>
             <Text style={styles.detailValue}>xx {cards.length > 0 ? cards[0].last4 : '4242'}</Text>
           </View>
           <View style={styles.orderCardBadge}><Text style={styles.orderCardText}>ORDER PHYSICAL CARD</Text></View>
-        </View>
+        </TouchableOpacity>
 
         {/* Transactions */}
         <Text style={[styles.sectionLabel, { marginTop: 28 }]}>Recent transactions</Text>
