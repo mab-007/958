@@ -165,7 +165,7 @@ export default function WalletTab() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}>
         
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Cash Details</Text>
+          <Text style={styles.headerTitle}>Wallet</Text>
           <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={20} color={COLORS.textSecondary} />
           </TouchableOpacity>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   dualBalanceRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   balanceCol: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   balLabel: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 6 },
-  balAmount: { fontSize: 24, fontWeight: '700', color: COLORS.text, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) },
+  balAmount: { fontSize: 24, fontWeight: '700', color: COLORS.text },
   balDivider: { width: 1, height: 50, backgroundColor: COLORS.borderLight, marginHorizontal: 2 },
   yieldPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, backgroundColor: COLORS.successDim, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, marginBottom: 20 },
   yieldText: { fontSize: 13, color: COLORS.success, fontWeight: '500' },
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   detailIconWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
   detailInfo: { flex: 1 },
   detailTitle: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 2 },
-  detailValue: { fontSize: 16, fontWeight: '700', color: COLORS.text, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) },
+  detailValue: { fontSize: 16, fontWeight: '700', color: COLORS.text, letterSpacing: 0.5 },
   orderCardBadge: { backgroundColor: COLORS.accentDim, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   orderCardText: { fontSize: 9, color: COLORS.accent, fontWeight: '700', letterSpacing: 0.5 },
   emptyTx: { alignItems: 'center', paddingVertical: 40 },
