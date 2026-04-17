@@ -1,16 +1,11 @@
 // app/onboarding/personal-info.tsx
-// Personal Information Screen (Employment, Income Source, Industry)
+// Personal Information Screen — Animated section-by-section reveal
+// Employment → Source of Funds → Industry (if employed)
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-  Platform,
-  ScrollView,
-  Alert,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
+  Platform, ScrollView, Alert, Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -18,18 +13,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCrossmintAuth } from '@crossmint/client-sdk-react-native-ui';
 
 const COLORS = {
-  bg: '#0A0A0A',
-  card: '#141414',
-  border: 'rgba(255,255,255,0.1)',
-  text: '#FFFFFF',
-  textSecondary: '#888888',
-  accent: '#E8D5A3',
+  bg: '#0A0A0A', card: '#141414', border: 'rgba(255,255,255,0.1)',
+  text: '#FFFFFF', textSecondary: '#888888', accent: '#E8D5A3',
   selected: 'rgba(232, 213, 163, 0.15)',
 };
 
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
-const EMPLOYMENT_OPTIONS = [
+const EMPLOYMENT = [
   { value: 'full-time', label: 'Full-time employed' },
   { value: 'part-time', label: 'Part-time employed' },
   { value: 'self-employed', label: 'Self-employed' },
@@ -38,18 +29,16 @@ const EMPLOYMENT_OPTIONS = [
   { value: 'student', label: 'Student' },
 ];
 
-const SOURCE_OF_FUNDS_OPTIONS = [
-  { value: 'employment-income', label: 'Employment income' },
+const FUNDS = [
   { value: 'salary-disbursement', label: 'Salary' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'investments', label: 'Investments' },
-  { value: 'business-income', label: 'Business income' },
-  { value: 'inheritance', label: 'Inheritance' },
-  { value: 'pension', label: 'Pension' },
-  { value: 'other', label: 'Other' },
+  { value: 'savings-personal-funds', label: 'Savings' },
+  { value: 'investment-returns', label: 'Investments' },
+  { value: 'business-dividends-profits', label: 'Business income' },
+  { value: 'inheritance-distribution', label: 'Inheritance' },
+  { value: 'government-benefits', label: 'Pension / Benefits' },
 ];
 
-const INDUSTRY_OPTIONS = [
+const INDUSTRY = [
   { value: 'finance-insurance', label: 'Finance & Insurance' },
   { value: 'technology', label: 'Technology' },
   { value: 'healthcare', label: 'Healthcare' },
@@ -59,154 +48,112 @@ const INDUSTRY_OPTIONS = [
   { value: 'real-estate', label: 'Real Estate' },
   { value: 'government', label: 'Government' },
   { value: 'hospitality', label: 'Hospitality' },
-  { value: 'transportation', label: 'Transportation' },
   { value: 'other', label: 'Other' },
 ];
 
+function AnimatedSection({ visible, children }: { visible: boolean; children: React.ReactNode }) {
+  const slide = useRef(new Animated.Value(80)).current;
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(slide, { toValue: 0, tension: 50, friction: 10, useNativeDriver: true }),
+        Animated.timing(fade, { toValue: 1, duration: 350, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [visible]);
+  if (!visible) return null;
+  return (
+    <Animated.View style={{ transform: [{ translateX: slide }], opacity: fade }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 export default function PersonalInfoScreen() {
   const { user } = useCrossmintAuth();
-  const [employmentStatus, setEmploymentStatus] = useState('');
-  const [sourceOfFunds, setSourceOfFunds] = useState('');
+  const [employment, setEmployment] = useState('');
+  const [funds, setFunds] = useState('');
   const [industry, setIndustry] = useState('');
   const [isPending, setIsPending] = useState(false);
 
-  const showEmployed = ['full-time', 'part-time', 'self-employed'].includes(employmentStatus);
+  const isEmployed = ['full-time', 'part-time', 'self-employed'].includes(employment);
+  const showFunds = !!employment;
+  const showIndustry = isEmployed && !!funds;
+  const isComplete = !!employment && !!funds && (!isEmployed || !!industry);
 
   const handleContinue = async () => {
-    if (!employmentStatus || !sourceOfFunds) {
-      Alert.alert('Error', 'Please complete all required fields');
-      return;
-    }
-
-    if (showEmployed && !industry) {
-      Alert.alert('Error', 'Please select your industry');
-      return;
-    }
-
+    if (!isComplete) return;
     setIsPending(true);
     try {
-      const response = await fetch(`${API_URL}/api/users/due-diligence`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch(`${API_URL}/api/users/due-diligence`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: user?.email,
-          employmentStatus,
-          sourceOfFunds,
-          industry: showEmployed ? industry : undefined,
+          email: user?.email, employmentStatus: employment,
+          sourceOfFunds: funds, industry: isEmployed ? industry : undefined,
         }),
       });
-
-      const data = await response.json();
-      if (data.success) {
-        router.push('/onboarding/selfie');
-      } else {
-        Alert.alert('Error', data.error || 'Failed to save information');
-      }
-    } catch (error) {
-      console.error('Error saving personal info:', error);
-      Alert.alert('Error', 'Failed to save information');
-    } finally {
-      setIsPending(false);
-    }
+      const data = await res.json();
+      if (data.success) router.push('/onboarding/selfie');
+      else Alert.alert('Error', data.error || 'Failed to save');
+    } catch { Alert.alert('Error', 'Failed to save information'); }
+    finally { setIsPending(false); }
   };
 
-  const renderOptions = (
-    options: { value: string; label: string }[],
-    selected: string,
-    onSelect: (value: string) => void
-  ) => (
-    <View style={styles.optionsGrid}>
-      {options.map((option) => (
-        <TouchableOpacity
-          key={option.value}
-          style={[
-            styles.optionButton,
-            selected === option.value && styles.optionButtonSelected,
-          ]}
-          onPress={() => onSelect(option.value)}
-        >
-          <Text
-            style={[
-              styles.optionText,
-              selected === option.value && styles.optionTextSelected,
-            ]}
-          >
-            {option.label}
-          </Text>
-          {selected === option.value && (
-            <Ionicons name="checkmark-circle" size={18} color={COLORS.accent} />
-          )}
+  const renderChips = (opts: {value:string;label:string}[], selected: string, onSelect: (v:string)=>void) => (
+    <View style={st.chipGrid}>
+      {opts.map(o => (
+        <TouchableOpacity key={o.value} style={[st.chip, selected===o.value && st.chipSelected]} onPress={() => onSelect(o.value)}>
+          <Text style={[st.chipText, selected===o.value && st.chipTextSelected]}>{o.label}</Text>
+          {selected===o.value && <Ionicons name="checkmark-circle" size={16} color={COLORS.accent} />}
         </TouchableOpacity>
       ))}
     </View>
   );
 
   return (
-    <View style={styles.container}>
+    <View style={st.container}>
       <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Back Button */}
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '83%' }]} />
-          </View>
-          <Text style={styles.progressText}>Step 5 of 6</Text>
-        </View>
-
+      <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Personal information</Text>
-          <Text style={styles.subtitle}>
-            This helps us comply with financial regulations
-          </Text>
+        <View style={st.headerRow}>
+          <TouchableOpacity style={st.backBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={st.title}>Personal information</Text>
         </View>
 
-        {/* Employment Status */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Employment Status</Text>
-          {renderOptions(EMPLOYMENT_OPTIONS, employmentStatus, setEmploymentStatus)}
+        <Text style={st.subtitle}>This helps us comply with financial regulations</Text>
+
+        {/* Section 1: Employment */}
+        <View style={st.section}>
+          <Text style={st.sectionTitle}>Employment Status</Text>
+          {renderChips(EMPLOYMENT, employment, setEmployment)}
         </View>
 
-        {/* Source of Funds */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Source of Funds</Text>
-          {renderOptions(SOURCE_OF_FUNDS_OPTIONS, sourceOfFunds, setSourceOfFunds)}
-        </View>
-
-        {/* Industry (if employed) */}
-        {showEmployed && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Industry</Text>
-            {renderOptions(INDUSTRY_OPTIONS, industry, setIndustry)}
+        {/* Section 2: Source of Funds (slides in after employment selected) */}
+        <AnimatedSection visible={showFunds}>
+          <View style={st.section}>
+            <Text style={st.sectionTitle}>Source of Funds</Text>
+            {renderChips(FUNDS, funds, setFunds)}
           </View>
-        )}
+        </AnimatedSection>
 
-        {/* Continue Button */}
+        {/* Section 3: Industry (slides in if employed + funds selected) */}
+        <AnimatedSection visible={showIndustry}>
+          <View style={st.section}>
+            <Text style={st.sectionTitle}>Industry</Text>
+            {renderChips(INDUSTRY, industry, setIndustry)}
+          </View>
+        </AnimatedSection>
+
+        {/* Continue */}
         <TouchableOpacity
-          style={[
-            styles.continueButton,
-            (!employmentStatus || !sourceOfFunds || (showEmployed && !industry)) &&
-              styles.continueButtonDisabled,
-          ]}
-          onPress={handleContinue}
-          disabled={isPending || !employmentStatus || !sourceOfFunds || (showEmployed && !industry)}
-          activeOpacity={0.8}
+          style={[st.continueBtn, !isComplete && st.continueBtnDisabled]}
+          onPress={handleContinue} disabled={isPending || !isComplete} activeOpacity={0.8}
         >
-          {isPending ? (
-            <ActivityIndicator color={COLORS.bg} size="small" />
-          ) : (
-            <>
-              <Text style={styles.continueText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={20} color={COLORS.bg} />
-            </>
+          {isPending ? <ActivityIndicator color={COLORS.bg} size="small" /> : (
+            <><Text style={st.continueText}>Continue</Text><Ionicons name="arrow-forward" size={20} color={COLORS.bg} /></>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -214,108 +161,21 @@ export default function PersonalInfoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
-    paddingBottom: 40,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-    marginBottom: 16,
-  },
-  progressContainer: {
-    marginBottom: 40,
-  },
-  progressBar: {
-    height: 4,
-    backgroundColor: COLORS.card,
-    borderRadius: 2,
-    marginBottom: 8,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: COLORS.accent,
-    borderRadius: 2,
-  },
-  progressText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  header: {
-    marginBottom: 32,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '300',
-    color: COLORS.text,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    lineHeight: 24,
-  },
-  section: {
-    marginBottom: 32,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: COLORS.text,
-    marginBottom: 12,
-  },
-  optionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  optionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  optionButtonSelected: {
-    backgroundColor: COLORS.selected,
-    borderColor: COLORS.accent,
-  },
-  optionText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-  },
-  optionTextSelected: {
-    color: COLORS.accent,
-  },
-  continueButton: {
-    backgroundColor: COLORS.text,
-    paddingVertical: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 24,
-    gap: 8,
-  },
-  continueButtonDisabled: {
-    opacity: 0.5,
-  },
-  continueText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.bg,
-  },
+const st = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }), paddingBottom: 40 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  backBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'flex-start' },
+  title: { fontSize: 22, fontWeight: '600', color: COLORS.text },
+  subtitle: { fontSize: 15, color: COLORS.textSecondary, marginBottom: 32, lineHeight: 22 },
+  section: { marginBottom: 28 },
+  sectionTitle: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 14, letterSpacing: 0.3 },
+  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  chipSelected: { backgroundColor: COLORS.selected, borderColor: COLORS.accent },
+  chipText: { fontSize: 14, color: COLORS.textSecondary },
+  chipTextSelected: { color: COLORS.accent, fontWeight: '500' },
+  continueBtn: { backgroundColor: COLORS.text, paddingVertical: 16, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 24, gap: 8 },
+  continueBtnDisabled: { opacity: 0.35 },
+  continueText: { fontSize: 16, fontWeight: '600', color: COLORS.bg },
 });

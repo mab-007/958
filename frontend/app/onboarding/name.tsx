@@ -80,26 +80,15 @@ export default function NameScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Back Button */}
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '50%' }]} />
-          </View>
-          <Text style={styles.progressText}>Step 3 of 6</Text>
-        </View>
-
         {/* Header */}
-        <View style={styles.header}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+          </TouchableOpacity>
           <Text style={styles.title}>What's your name?</Text>
-          <Text style={styles.subtitle}>
-            Enter your name as it appears on your ID
-          </Text>
         </View>
+
+        <Text style={styles.subtitle}>Enter your name as it appears on your ID</Text>
 
         {/* Name Inputs */}
         <View style={styles.inputContainer}>
@@ -176,7 +165,12 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: 'center',
     alignItems: 'flex-start',
-    marginBottom: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
   },
   progressContainer: {
     marginBottom: 40,

@@ -93,14 +93,6 @@ export default function PhoneScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '16%' }]} />
-          </View>
-          <Text style={styles.progressText}>Step 1 of 6</Text>
-        </View>
-
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Enter your phone number</Text>

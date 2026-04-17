@@ -151,26 +151,17 @@ export default function PassportScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Back Button */}
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '66%' }]} />
-          </View>
-          <Text style={styles.progressText}>Step 4 of 6</Text>
-        </View>
-
         {/* Header */}
-        <View style={styles.header}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+          </TouchableOpacity>
           <Text style={styles.title}>Upload your passport</Text>
-          <Text style={styles.subtitle}>
-            Take clear photos of your passport's front and back pages
-          </Text>
         </View>
+
+        <Text style={styles.subtitle}>
+          Take clear photos of your passport's front and back pages
+        </Text>
 
         {/* Front Page Upload */}
         <View style={styles.uploadSection}>
@@ -226,23 +217,6 @@ export default function PassportScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Tips */}
-        <View style={styles.tipsCard}>
-          <Text style={styles.tipsTitle}>Tips for a good photo</Text>
-          <View style={styles.tipRow}>
-            <Ionicons name="sunny-outline" size={16} color={COLORS.accent} />
-            <Text style={styles.tipText}>Good lighting, no glare</Text>
-          </View>
-          <View style={styles.tipRow}>
-            <Ionicons name="scan-outline" size={16} color={COLORS.accent} />
-            <Text style={styles.tipText}>All corners visible</Text>
-          </View>
-          <View style={styles.tipRow}>
-            <Ionicons name="eye-outline" size={16} color={COLORS.accent} />
-            <Text style={styles.tipText}>Text clearly readable</Text>
-          </View>
-        </View>
-
         {/* Continue Button */}
         <TouchableOpacity
           style={[
@@ -283,7 +257,12 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: 'center',
     alignItems: 'flex-start',
-    marginBottom: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
   },
   progressContainer: {
     marginBottom: 40,
