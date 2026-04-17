@@ -2,7 +2,7 @@
 // 958 Neo Bank - Full Page Add Money Screen
 // Numpad → Loading → Success → Redirect to wallet
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
+  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-ui';
@@ -41,6 +42,17 @@ export default function AddMoneyScreen() {
 
   const [amount, setAmount] = useState('0');
   const [phase, setPhase] = useState<Phase>('input');
+
+  // Zigzag animation
+  const bounce = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: -6, duration: 600, useNativeDriver: true }),
+        Animated.timing(bounce, { toValue: 6, duration: 600, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
 
   const handleNumPress = (key: string) => {
     if (key === '<') {
@@ -138,6 +150,9 @@ export default function AddMoneyScreen() {
 
       {/* Amount */}
       <View style={styles.amountSection}>
+        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
+          <Ionicons name="flash" size={28} color={COLORS.accent} />
+        </Animated.View>
         <Text style={styles.amountText}>${amount}</Text>
         <Text style={styles.amountHint}>Max $100 per transaction</Text>
       </View>

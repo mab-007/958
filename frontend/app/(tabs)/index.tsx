@@ -188,7 +188,7 @@ export default function WalletTab() {
           {/* Only yield text — no interest earned */}
           <View style={styles.yieldPill}>
             <Ionicons name="trending-up" size={14} color={COLORS.success} />
-            <Text style={styles.yieldText}>Earn yield up to 5% on your wallet balance</Text>
+            <Text style={styles.yieldText}>Earn yield up to 5% on your balance</Text>
           </View>
 
           {/* Single Add Money CTA */}
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
   center: { flex: 1, backgroundColor: COLORS.bg, justifyContent: 'center', alignItems: 'center' },
   scroll: { flexGrow: 1, paddingHorizontal: 20, paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }), paddingBottom: 24 },
-  toast: { position: 'absolute', top: Platform.select({ ios: 100, default: 80 }), left: 40, right: 40, backgroundColor: '#1E1E1E', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, zIndex: 999, borderWidth: 1, borderColor: COLORS.borderLight },
+  toast: { position: 'absolute', bottom: Platform.select({ ios: 100, default: 80 }), left: 40, right: 40, backgroundColor: '#1E1E1E', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, zIndex: 999, borderWidth: 1, borderColor: COLORS.borderLight },
   toastText: { fontSize: 14, color: COLORS.text, fontWeight: '500' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   headerTitle: { fontSize: 26, fontWeight: '700', color: COLORS.text },

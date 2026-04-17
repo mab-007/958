@@ -2,7 +2,7 @@
 // 958 Neo Bank - Transfer Screen (Cash App-inspired)
 // Uses Crossmint wallet.send() for token transfers
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Linking,
+  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-ui';
@@ -45,6 +46,17 @@ export default function TransfersTab() {
   const [recipientAddress, setRecipientAddress] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [txResult, setTxResult] = useState<{ hash: string; explorerLink: string } | null>(null);
+
+  // Zigzag animation
+  const bounce = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: -6, duration: 600, useNativeDriver: true }),
+        Animated.timing(bounce, { toValue: 6, duration: 600, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
 
   // Number pad input handler
   const handleNumPress = (key: string) => {
@@ -167,13 +179,16 @@ export default function TransfersTab() {
     <View style={styles.container}>
       <StatusBar style="light" />
 
-      {/* Title */}
-      <View style={styles.titleRow}>
-        <Text style={styles.screenTitle}>Send Money</Text>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <Text style={styles.headerTitle}>Transfer</Text>
       </View>
 
       {/* Amount Display */}
       <View style={styles.amountSection}>
+        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
+          <Ionicons name="flash" size={28} color={COLORS.accent} />
+        </Animated.View>
         <Text
           style={[
             styles.amountText,
@@ -325,13 +340,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
     paddingTop: Platform.select({ ios: 60, android: 40, default: 40 }),
   },
-  titleRow: {
-    alignItems: 'center',
+  headerRow: {
+    paddingHorizontal: 24,
     marginBottom: 4,
   },
-  screenTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+  headerTitle: {
+    fontSize: 26,
+    fontWeight: '700',
     color: COLORS.text,
   },
   // Amount Display

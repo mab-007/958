@@ -200,14 +200,10 @@ export default function AgentTab() {
 
       {/* Header */}
       <View style={st.header}>
+        <Text style={st.headerTitle}>958</Text>
         <TouchableOpacity style={st.cardsMgmtBtn} onPress={() => setShowCards(true)}>
           <Ionicons name="card-outline" size={20} color={C.accent} />
         </TouchableOpacity>
-        <View style={st.headerCenter}>
-          <Text style={st.headerTitle}>958 Agent</Text>
-          <Text style={st.headerSub}>Powered by Claude</Text>
-        </View>
-        <View style={{width:44}} />
       </View>
 
       {/* Chat */}
@@ -279,11 +275,9 @@ export default function AgentTab() {
 const st = StyleSheet.create({
   container:{flex:1,backgroundColor:C.bg},
   // Header
-  header:{flexDirection:'row',alignItems:'center',paddingHorizontal:20,paddingTop:Platform.select({ios:58,android:40,default:40}),paddingBottom:14,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.border},
+  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:20,paddingTop:Platform.select({ios:58,android:40,default:40}),paddingBottom:14,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.border},
   cardsMgmtBtn:{width:42,height:42,borderRadius:21,backgroundColor:C.card,borderWidth:1,borderColor:C.borderLight,justifyContent:'center',alignItems:'center'},
-  headerCenter:{flex:1,alignItems:'center'},
-  headerTitle:{fontSize:17,fontWeight:'600',color:C.text,letterSpacing:0.3},
-  headerSub:{fontSize:11,color:C.dim,marginTop:1,letterSpacing:0.2},
+  headerTitle:{fontSize:26,fontWeight:'700',color:C.text},
   // Chat
   chatList:{paddingHorizontal:16,paddingTop:20,paddingBottom:8},
   msgRow:{flexDirection:'row',alignItems:'flex-end'},

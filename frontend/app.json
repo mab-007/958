@@ -10,7 +10,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.neobank958.app"
+      "bundleIdentifier": "com.neobank958.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Unlock 958 securely with Face ID",
+        "NSCameraUsageDescription": "Take selfie for identity verification"
+      }
     },
     "android": {
       "adaptiveIcon": {
