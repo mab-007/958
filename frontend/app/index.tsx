@@ -134,11 +134,6 @@ export default function GetStartedScreen() {
             <Text style={styles.getStartedText}>Get Started</Text>
             <Ionicons name="arrow-forward" size={20} color="#0A0A0A" style={styles.buttonIcon} />
           </TouchableOpacity>
-
-          {/* Terms */}
-          <Text style={styles.termsText}>
-            By continuing, you agree to our Terms of Service
-          </Text>
         </View>
       </LinearGradient>
     </View>

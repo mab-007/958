@@ -173,6 +173,9 @@ export default function TransfersTab() {
     if (txResult) {
       setAmount('0');
       setTxResult(null);
+      // Refresh balance after transfer
+      fetchBalance();
+      fetchRecipients();
     }
   };
 

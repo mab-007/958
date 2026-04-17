@@ -213,23 +213,7 @@ router.post('/tx', async (req: Request, res: Response) => {
   }
 });
 
-// Get user transactions
-router.get('/tx/:email', async (req: Request, res: Response) => {
-  try {
-    const user = await User.findOne({ email: req.params.email });
-    if (!user) return res.status(404).json({ error: 'User not found' });
-
-    const transactions = await Transaction.find({ userId: user._id })
-      .sort({ createdAt: -1 })
-      .limit(50);
-    res.json({ success: true, transactions });
-  } catch (error) {
-    console.error('Error getting tx:', error);
-    res.status(500).json({ error: 'Failed to get transactions' });
-  }
-});
-
-// Get recent recipient addresses from transactions
+// Get recent recipient addresses from transactions (MUST be before /tx/:email)
 router.get('/tx/recipients/:email', async (req: Request, res: Response) => {
   try {
     const user = await User.findOne({ email: req.params.email });
@@ -241,7 +225,6 @@ router.get('/tx/recipients/:email', async (req: Request, res: Response) => {
       recipientAddress: { $exists: true, $ne: '' },
     }).sort({ createdAt: -1 }).limit(20);
 
-    // Dedupe addresses
     const seen = new Set<string>();
     const recipients = txs
       .filter(tx => {
@@ -259,6 +242,22 @@ router.get('/tx/recipients/:email', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Error getting recipients:', error);
     res.json({ success: true, recipients: [] });
+  }
+});
+
+// Get user transactions
+router.get('/tx/:email', async (req: Request, res: Response) => {
+  try {
+    const user = await User.findOne({ email: req.params.email });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const transactions = await Transaction.find({ userId: user._id })
+      .sort({ createdAt: -1 })
+      .limit(50);
+    res.json({ success: true, transactions });
+  } catch (error) {
+    console.error('Error getting tx:', error);
+    res.status(500).json({ error: 'Failed to get transactions' });
   }
 });
 

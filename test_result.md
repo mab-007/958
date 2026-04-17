@@ -327,6 +327,81 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: POST /api/cards/chat - Chat proxy working perfectly. Successfully proxies requests to Python AI service on port 8002. Returns AI response with 'response' and 'session_id' fields. AI responds appropriately as 958 AI Agent for card management and spending preferences. Response time ~2-3 seconds."
 
+  - task: "Wallet recipients endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/wallet.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/wallet/tx/recipients/:email - returns recent wallet addresses with lastAmount from transfer transactions"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Recipients endpoint working perfectly. Returns recent recipient addresses from transfer_out transactions with proper structure (address, lastSent, lastAmount). Correctly filters unique addresses and sorts by most recent."
+
+  - task: "Wallet balance endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/wallet.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/wallet/balance/:walletAddress - returns cached balance from database for instant response"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Balance endpoint working perfectly. Returns cached balance instantly (44 USD). Background sync triggers automatically when cache is stale (>10s). Proper fallback to '0.00' for non-existent wallets."
+
+  - task: "Wallet balance sync endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/wallet.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/wallet/balance/sync/:walletAddress - force syncs balance from Crossmint API and updates cache"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Balance sync endpoint working perfectly. Successfully syncs real balance from Crossmint API (44 USD) and updates database cache. Proper error handling with fallback to '0.00' on API failures."
+
+  - task: "Wallet transaction recording endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/wallet.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/wallet/tx - records transactions (add_money, transfer_out) and updates cached balance optimistically"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Transaction recording working perfectly. Successfully records transactions with all required fields (email, type, amount, description). Optimistic balance updates for instant UI feedback, followed by real Crossmint sync after 3s delay. Proper validation rejects missing required fields."
+
+  - task: "Wallet transactions list endpoint"
+    implemented: true
+    working: true
+    file: "backend-ts/src/routes/wallet.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/wallet/tx/:email - returns list of user transactions sorted by most recent"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Transactions list endpoint working perfectly. Returns complete transaction history (5 transactions found) sorted by createdAt desc. All expected fields present (email, type, amount, currency, description, status, timestamps)."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
@@ -349,3 +424,5 @@ agent_communication:
     message: "✅ BACKEND TESTING COMPLETE: All critical backend APIs tested and working perfectly! Key findings: 1) CRITICAL REQUIREMENT MET - Legal acceptance correctly saves to KYC table (verified in code). 2) NEW Wallet endpoints working flawlessly - save/get with proper validation. 3) User onboarding flow working end-to-end. 4) All high-priority endpoints tested and passing. 5) Crossmint integration errors in logs are expected (project not configured for KYC region) but don't affect core functionality. Backend is production-ready for the 958 Neo Bank app."
   - agent: "testing"
     message: "✅ CARDS & PREFERENCES API TESTING COMPLETE: All new Cards, Preferences, and Chat proxy endpoints tested and working perfectly! Test results: 1) Cards API - Add/Get cards working with proper validation (POST /api/cards, GET /api/cards/:email). 2) Preferences API - Create/Get/Update spending preferences working flawlessly (POST/GET/PUT /api/cards/preferences/*). 3) Chat Proxy - AI chat service integration working perfectly, proxies to Python service on port 8002 with proper 958 AI Agent responses. 4) All validation tests passing - proper 400 errors for missing required fields. 5) All 11 test cases passed with 100% success rate. Backend Cards functionality is production-ready."
+  - agent: "testing"
+    message: "✅ WALLET API TESTING COMPLETE: All 958 Neo Bank wallet APIs tested and working perfectly! Test results: 1) Recipients endpoint (GET /api/wallet/tx/recipients/:email) - Returns recent recipient addresses with lastAmount from transfers. 2) Balance endpoint (GET /api/wallet/balance/:address) - Returns cached balance instantly (44 USD) with background sync. 3) Balance sync (POST /api/wallet/balance/sync/:address) - Force syncs from Crossmint API successfully. 4) Transaction recording (POST /api/wallet/tx) - Records transactions with optimistic balance updates and delayed real sync. 5) Transactions list (GET /api/wallet/tx/:email) - Returns complete transaction history. 6) All endpoints tested with exact parameters from review request - 6/6 tests passed with 100% success rate. Crossmint integration working correctly despite KYC region warnings in logs."
