@@ -9,6 +9,8 @@ export interface IWallet extends Document {
   walletAddress: string;
   chain: string;
   walletType: string;
+  cachedBalance: string;
+  balanceUpdatedAt: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,6 +22,8 @@ const WalletSchema = new Schema<IWallet>(
     walletAddress: { type: String, required: true },
     chain: { type: String, required: true },
     walletType: { type: String, default: 'crossmint' },
+    cachedBalance: { type: String, default: '0' },
+    balanceUpdatedAt: { type: Date, default: Date.now },
   },
   {
     timestamps: true,

@@ -102,41 +102,68 @@ router.get('/transactions/:walletAddress', async (req: Request, res: Response) =
   }
 });
 
-// Get wallet balance from Crossmint
+// Get wallet balance — returns cached balance from DB (instant)
+// Background: syncs with Crossmint if cache is stale (>60s)
 router.get('/balance/:walletAddress', async (req: Request, res: Response) => {
   try {
     const { walletAddress } = req.params;
-    const apiUrl = process.env.CROSSMINT_API_URL || 'https://staging.crossmint.com/api/2025-06-09';
-    const apiKey = process.env.CROSSMINT_SERVER_API_KEY || '';
+    const wallet = await Wallet.findOne({ walletAddress });
 
-    const axios = require('axios');
-    const response = await axios.get(
-      `${apiUrl}/wallets/${walletAddress}/balances?tokens=usdxm`,
-      {
-        headers: { 'X-API-KEY': apiKey },
-        timeout: 15000,
-      }
-    );
-    const balances = response.data || [];
-    let usdBalance = '0.00';
-    if (Array.isArray(balances) && balances.length > 0) {
-      // Find the base-sepolia chain balance specifically
-      const usdxm = balances[0];
-      const baseBalance = usdxm?.chains?.['base-sepolia']?.amount;
-      if (baseBalance) {
-        usdBalance = baseBalance;
-      } else if (usdxm?.amount) {
-        usdBalance = usdxm.amount;
-      }
+    if (!wallet) return res.json({ success: true, balance: '0.00' });
+
+    // Return cached balance immediately
+    const cachedBal = wallet.cachedBalance || '0';
+
+    // Background sync if cache is older than 60s
+    const staleMs = Date.now() - (wallet.balanceUpdatedAt?.getTime() || 0);
+    if (staleMs > 60000) {
+      // Fire and forget — don't await
+      syncBalanceFromCrossmint(walletAddress).catch(() => {});
     }
-    res.json({ success: true, balance: usdBalance, raw: balances });
+
+    res.json({ success: true, balance: cachedBal });
   } catch (error: any) {
-    console.error('Balance fetch error:', error.response?.data || error.message);
-    res.json({ success: true, balance: '0.00', raw: [] });
+    console.error('Balance fetch error:', error.message);
+    res.json({ success: true, balance: '0.00' });
   }
 });
 
-// Record a transaction (add money / transfer)
+// Force sync balance from Crossmint (called manually or after actions)
+router.post('/balance/sync/:walletAddress', async (req: Request, res: Response) => {
+  try {
+    const bal = await syncBalanceFromCrossmint(req.params.walletAddress);
+    res.json({ success: true, balance: bal });
+  } catch {
+    res.json({ success: true, balance: '0.00' });
+  }
+});
+
+// Helper: sync balance from Crossmint API and update cache
+async function syncBalanceFromCrossmint(walletAddress: string): Promise<string> {
+  const apiUrl = process.env.CROSSMINT_API_URL || 'https://staging.crossmint.com/api/2025-06-09';
+  const apiKey = process.env.CROSSMINT_SERVER_API_KEY || '';
+  const axios = require('axios');
+
+  const response = await axios.get(
+    `${apiUrl}/wallets/${walletAddress}/balances?tokens=usdxm`,
+    { headers: { 'X-API-KEY': apiKey }, timeout: 15000 }
+  );
+  const balances = response.data || [];
+  let usdBalance = '0';
+  if (Array.isArray(balances) && balances.length > 0) {
+    const usdxm = balances[0];
+    const baseBalance = usdxm?.chains?.['base-sepolia']?.amount;
+    usdBalance = baseBalance || usdxm?.amount || '0';
+  }
+
+  await Wallet.findOneAndUpdate(
+    { walletAddress },
+    { cachedBalance: usdBalance, balanceUpdatedAt: new Date() }
+  );
+  return usdBalance;
+}
+
+// Record a transaction + update cached balance
 router.post('/tx', async (req: Request, res: Response) => {
   try {
     const { email, type, amount, description, recipientAddress, txHash, status } = req.body;
@@ -147,17 +174,27 @@ router.post('/tx', async (req: Request, res: Response) => {
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     const tx = new Transaction({
-      userId: user._id,
-      email,
-      type,
-      amount,
+      userId: user._id, email, type, amount,
       currency: 'USD',
       description: description || (type === 'add_money' ? 'Added funds' : 'Transfer'),
-      recipientAddress,
-      txHash,
+      recipientAddress, txHash,
       status: status || 'completed',
     });
     await tx.save();
+
+    // Update cached balance immediately
+    const wallet = await Wallet.findOne({ userId: user._id });
+    if (wallet) {
+      const currentBal = parseFloat(wallet.cachedBalance || '0');
+      let newBal = currentBal;
+      if (type === 'add_money') newBal = currentBal + parseFloat(amount);
+      else if (type === 'transfer_out') newBal = Math.max(0, currentBal - parseFloat(amount));
+      await Wallet.findOneAndUpdate(
+        { userId: user._id },
+        { cachedBalance: newBal.toString(), balanceUpdatedAt: new Date() }
+      );
+    }
+
     res.json({ success: true, transaction: tx });
   } catch (error) {
     console.error('Error recording tx:', error);

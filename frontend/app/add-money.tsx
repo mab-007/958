@@ -2,7 +2,7 @@
 // 958 Neo Bank - Full Page Add Money Screen
 // Numpad → Loading → Success → Redirect to wallet
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,6 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
-  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useCrossmintAuth, useWallet } from '@crossmint/client-sdk-react-native-ui';
@@ -42,17 +41,6 @@ export default function AddMoneyScreen() {
 
   const [amount, setAmount] = useState('0');
   const [phase, setPhase] = useState<Phase>('input');
-
-  // Zigzag animation
-  const bounce = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(bounce, { toValue: -6, duration: 600, useNativeDriver: true }),
-        Animated.timing(bounce, { toValue: 6, duration: 600, useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
 
   const handleNumPress = (key: string) => {
     if (key === '<') {
@@ -150,9 +138,6 @@ export default function AddMoneyScreen() {
 
       {/* Amount */}
       <View style={styles.amountSection}>
-        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-          <Ionicons name="arrow-up-circle" size={28} color={COLORS.accent} />
-        </Animated.View>
         <Text style={styles.amountText}>${amount}</Text>
         <Text style={styles.amountHint}>Max $100 per transaction</Text>
       </View>
@@ -206,7 +191,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 16 },
   backBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'flex-start' },
   headerTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
-  amountSection: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 24, minHeight: 120 },
+  amountSection: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
   amountText: { fontSize: 56, fontWeight: '700', color: COLORS.accent },
   amountHint: { fontSize: 12, color: COLORS.textTertiary, marginTop: 8 },
   chipRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 24, marginBottom: 8 },
@@ -216,7 +201,7 @@ const styles = StyleSheet.create({
   numRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 4 },
   numKey: { flex: 1, height: 56, justifyContent: 'center', alignItems: 'center' },
   numKeyText: { fontSize: 30, fontWeight: '400', color: COLORS.text },
-  bottomSection: { paddingHorizontal: 24, paddingBottom: Platform.select({ ios: 40, android: 24, default: 24 }) },
+  bottomSection: { paddingHorizontal: 24, paddingTop: 4, paddingBottom: Platform.select({ ios: 40, android: 24, default: 24 }) },
   addBtn: { backgroundColor: COLORS.accent, paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
   addBtnDisabled: { opacity: 0.4 },
   addBtnText: { fontSize: 18, fontWeight: '700', color: COLORS.bg },

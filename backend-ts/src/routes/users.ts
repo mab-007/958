@@ -540,4 +540,34 @@ router.get('/profile/:email', async (req: Request, res: Response) => {
   }
 });
 
+// DELETE /api/users/reset/:email — wipe user from all collections (for testing)
+router.delete('/reset/:email', async (req: Request, res: Response) => {
+  try {
+    const { email } = req.params;
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const userId = user._id;
+    const { Wallet } = require('../models/Wallet');
+    const { Transaction } = require('../models/Transaction');
+    const { Card } = require('../models/Card');
+    const { Preference } = require('../models/Preference');
+
+    await Promise.all([
+      User.deleteMany({ email }),
+      Onboarding.deleteMany({ userId }),
+      KYC.deleteMany({ userId }),
+      Wallet.deleteMany({ userId }),
+      Transaction.deleteMany({ userId }),
+      Card.deleteMany({ userId }),
+      Preference.deleteMany({ userId }),
+    ]);
+
+    res.json({ success: true, message: `User ${email} deleted from all collections` });
+  } catch (error) {
+    console.error('Error resetting user:', error);
+    res.status(500).json({ error: 'Failed to reset user' });
+  }
+});
+
 export default router;
